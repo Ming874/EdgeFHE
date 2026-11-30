@@ -1,0 +1,146 @@
+/* EdgeFHE verification page (8790): the tabs and the data-flow animation, in the paper style of console.css, which
+   this page loads first for the page frame, the palette (--plain amber, --cipher black, --public grey) and the
+   figures. The tabs are numbered like the steps of the owner screen. The flow figure is drawn at about 0.7 of its
+   viewBox, so labels are 26 px or more in SVG units (18 px or more on screen). */
+
+.flow-paper { padding-bottom: 18px; }
+.flow-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px 34px; align-items: start; }
+@media (max-width: 1150px) { .flow-grid { grid-template-columns: minmax(0, 1fr); } }
+.flow-main { min-width: 0; }
+#canvas { display: block; width: 100%; height: auto; }
+
+/* caption under the drawing: the step being played */
+.flow-cap { border-top: 1px solid var(--hair); padding-top: 8px; min-height: 6.2em; }
+.cap-step { color: var(--muted); margin-right: 14px; font-variant-numeric: tabular-nums; }
+.cap-title { font-size: 24px; font-weight: 700; }
+.cap-desc { color: var(--ink-2); margin-top: 2px; }
+.cap-meta { color: var(--ink-2); font-variant-numeric: tabular-nums; min-height: 1.55em; }
+
+/* step list: a three-rule table */
+.flow-side { min-width: 0; }
+.side-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 4px; }
+.steps { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); }
+.steps li {
+  display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; gap: 8px; align-items: baseline;
+  padding: 2px 6px; color: var(--muted); border-bottom: 1px solid var(--hair); transition: background .4s, color .4s;
+}
+.steps li:last-child { border-bottom: 0; }
+.steps li .n { text-align: right; font-variant-numeric: tabular-nums; }
+.steps li .t { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.steps li.done { color: var(--ink); }
+.steps li.done .n { color: var(--ok); font-weight: 700; }
+.steps li.active { background: var(--cipher-tint); color: var(--ink); font-weight: 700; box-shadow: inset 4px 0 0 var(--rule); }
+.steps li.skip { font-style: italic; }
+.steps li.fail { color: var(--bad); }
+
+.flow-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.seg { display: inline-flex; }
+.seg button, .flow-ctl > button { border: 1px solid var(--rule); background: var(--paper); padding: 3px 14px; font-size: 18px; }
+.seg button + button { border-left: 0; }
+.seg button.on { background: var(--ink); color: var(--paper); font-weight: 700; }
+.flow-src { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-family: var(--mono); color: var(--ink-2); }
+.flow-src .link::before { content: '○ '; color: var(--muted); }
+.flow-src .link.up::before { content: '● '; color: var(--ok); }
+.flow-src .link.down::before { content: '● '; color: var(--bad); }
+.badge-demo { border: 1px solid var(--plain); color: var(--plain); background: var(--plain-tint); padding: 0 8px; font-family: var(--serif); }
+.k-plain { color: var(--plain); } .k-cipher { color: var(--cipher); } .k-public { color: var(--public); }
+
+/* ---------------------------------------------------------------- the drawing */
+#canvas text { font-family: var(--serif); fill: var(--ink); }
+#canvas .grp { fill: var(--plain-tint); stroke: var(--plain); stroke-width: 1.6; stroke-dasharray: 8 6; }
+#canvas .grp.cloud { fill: var(--cipher-tint); stroke: var(--cipher); }
+#canvas .grp-label { font-size: 28px; font-weight: 700; }
+#canvas .grp-note { fill: var(--plain); font-size: 26px; font-weight: 700; }
+#canvas .grp-note.cloud { fill: var(--cipher); }
+#canvas .node rect { fill: var(--paper); stroke: var(--ink); stroke-width: 2; transition: stroke .4s, fill .4s, stroke-width .4s; }
+#canvas .node .title { font-size: 30px; font-weight: 700; }
+#canvas .node .subt { fill: var(--ink-2); font-size: 26px; }
+#canvas .node.hot rect { stroke: var(--ink); stroke-width: 4; fill: var(--cipher-tint); }
+#canvas .node.hot.plain rect { stroke: var(--plain); fill: var(--plain-tint); }
+#canvas .node.hot.public rect { stroke: var(--public); fill: var(--public-tint); }
+#canvas .node.pulse rect { animation: flow-pulse 1.2s ease-in-out infinite; }
+@keyframes flow-pulse { 0%, 100% { stroke-width: 3; } 50% { stroke-width: 7; } }
+#canvas .edge { stroke: #b8b8b8; stroke-width: 3; fill: none; }
+#canvas .edge.on { stroke-width: 5; }
+#canvas .edge.on.plain { stroke: var(--plain); }
+#canvas .edge.on.cipher { stroke: var(--cipher); }
+#canvas .edge.on.public { stroke: var(--public); }
+#canvas .edge-dash { stroke-dasharray: 12 10; animation: flow-dash 1s linear infinite; }
+@keyframes flow-dash { to { stroke-dashoffset: -22; } }
+#canvas .tap { stroke: #8a8a8a; stroke-width: 2; stroke-dasharray: 4 6; fill: none; }
+#canvas .tap.on { stroke: var(--cipher); stroke-width: 3; }
+#canvas .pkt circle { stroke: var(--paper); stroke-width: 3; }
+#canvas .pkt .tag rect { fill: var(--paper); stroke-width: 2; }
+#canvas .pkt .tag text { font-size: 26px; font-weight: 700; }
+#canvas .power { fill: var(--ink); font-size: 38px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#canvas .spark { fill: none; stroke: var(--cipher); stroke-width: 2; }
+@media (prefers-reduced-motion: reduce) { #canvas .edge-dash, #canvas .node.pulse rect { animation: none; } }
+
+/* ---------------------------------------------------------------- tabs (one question per tab) */
+.mh-compact { padding: 20px var(--gutter) 14px; border-bottom: 2px solid var(--rule); align-items: flex-end; }
+.mh-compact .mh-title { display: block; }
+.mh-compact h1 { font-size: 32px; }
+.mh-compact .mh-sub { margin-top: 4px; }
+.tabbar { padding: 0 var(--gutter); background: var(--paper); border-bottom: 1px solid var(--rule); }
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 24px; }
+.tabs [role="tab"] { display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 14px 2px 11px;
+  font-size: 21px; color: var(--muted); text-align: left; border-bottom: 4px solid transparent; margin-bottom: -1px;
+  white-space: nowrap; }
+.tabs [role="tab"] .k { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px;
+  border: 1.5px solid currentColor; border-radius: 50%; font-size: 19px; font-variant-numeric: tabular-nums; }
+.tabs [role="tab"]:hover { color: var(--ink); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--rule); }
+.tabs [role="tab"][aria-selected="true"] .k { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.auto { color: var(--ink-2); padding-bottom: 10px; white-space: nowrap; }
+.auto input { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; }
+[role="tabpanel"][hidden] { display: none; }
+body[data-tab="overview"] .sessions, body[data-tab="flow"] .sessions { display: none; }
+.panel { gap: 22px 44px; padding-top: 22px; }
+.lead { font-size: 28px; font-weight: 700; line-height: 1.3; }
+.hero-sub { color: var(--ink-2); }
+
+/* overview drawings: line art in the paper palette */
+.ov .ov-h { font-size: 24px; font-weight: 700; }
+.ov .ov-t { font-size: 21px; }
+.ov .ov-s { font-size: 19px; fill: var(--ink-2); }
+#ov-analogy .ov-t { font-size: 24px; }
+#ov-analogy .ov-s { font-size: 22px; }
+.ov .ico { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ov .ico.plain { stroke: var(--plain); }
+.ov .ico.cipher { stroke: var(--cipher); }
+.ov .ico-fill { fill: var(--cipher); }
+.ov .ico-dot { fill: var(--ink); }
+.ov .ov-arrow { stroke: var(--cipher); stroke-width: 3; fill: none; }
+.ov .ov-arrow.thin { stroke-width: 2; }
+.ov .ov-head { fill: var(--cipher); }
+.ov .ov-tap { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ov .ov-paper { stroke: var(--plain); stroke-width: 2; }
+.ov .plain-f { fill: var(--plain-tint); }
+.ov .lock-outer { fill: #f6f6f6; stroke: var(--hs); stroke-width: 2; stroke-dasharray: 8 6; }
+.ov .lock-inner { fill: var(--cipher-tint); stroke: var(--cipher); stroke-width: 2.5; }
+
+.glossary { min-width: 0; }
+.glossary dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0;
+  padding: 8px 0; border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); }
+.glossary dt { font-weight: 700; }
+.glossary dd { margin: 0; color: var(--ink-2); }
+.ov .t-inv { fill: var(--paper); }
+.foot .chips { margin-bottom: 8px; }
+
+/* ---------------------------------------------------------------- review fixes (2026-11-30) */
+.flow-src[hidden], .sessions[hidden], .seal[hidden] { display: none; }
+.foot .ops { margin-top: 6px; }
+.foot .ops > summary { color: var(--muted); font-size: 18px; }
+.foot .ops[open] > div { margin-top: 8px; padding: 10px 14px; border-left: 3px solid var(--hair); background: #fafafa; }
+.foot .ops .chips { margin-bottom: 6px; }
+@media (max-width: 1500px) {
+  :root { --gutter: 36px; }
+  .flow-grid { grid-template-columns: minmax(0, 1fr) 300px; gap: 14px 22px; }
+  .tabs { gap: 0 12px; }
+  .tabs [role="tab"] { font-size: 19px; gap: 8px; }
+  .tabs [role="tab"] .k { width: 30px; height: 30px; font-size: 18px; }
+}
+@media (max-width: 1100px) {
+  :root { --gutter: 20px; }
+  .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>EdgeFHE Live Verification</title>
+<link rel="stylesheet" href="/console.css">
+<link rel="stylesheet" href="/flow.css">
+<script src="/console.js" defer></script>
+<script src="/flow.js" defer></script>
+<script src="/page.js" defer></script>
+</head>
+<body data-tab="overview">
+<header class="masthead mh-compact">
+  <div class="mh-title">
+    <h1>EdgeFHE Live Verification</h1>
+    <p class="mh-sub">The cloud computes on data it cannot read.</p>
+  </div>
+</header>
+
+<nav class="tabbar" aria-label="Sections">
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview"><span class="k">1</span>Overview</button>
+    <button type="button" role="tab" id="tab-flow" data-tab="flow" aria-controls="panel-flow"><span class="k">2</span>Data flow</button>
+    <button type="button" role="tab" id="tab-network" data-tab="network" aria-controls="panel-network"><span class="k">3</span>On the network</button>
+    <button type="button" role="tab" id="tab-cloud" data-tab="cloud" aria-controls="panel-cloud"><span class="k">4</span>In the cloud</button>
+    <button type="button" role="tab" id="tab-energy" data-tab="energy" aria-controls="panel-energy"><span class="k">5</span>Why hardware</button>
+    <button type="button" role="tab" id="tab-proof" data-tab="proof" aria-controls="panel-proof"><span class="k">6</span>Proof</button>
+  </div>
+</nav>
+<p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
+
+<nav class="sessions" aria-label="Form connections">
+  <span class="nav-label">Connection shown</span>
+  <ol id="session-list"></ol>
+  <button type="button" id="follow" class="follow" aria-pressed="true">Follow latest</button>
+  <span id="other-traffic" class="muted"></span>
+</nav>
+
+<!-- 1 Overview -->
+<section class="panel paper" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+  <h2 class="lead wide">The answers stay on the respondent's device. The cloud receives only ciphertext, yet computes the result.</h2>
+
+  <figure class="fig wide">
+    <svg id="ov-arch" class="figsvg ov" viewBox="0 0 1400 300" role="img" aria-label="Who sees what">
+      <rect class="zone" x="10" y="20" width="440" height="270"/>
+      <text class="ov-h" x="32" y="58">① Respondent's device (KV260)</text>
+      <circle class="ico" cx="78" cy="118" r="17"/>
+      <path class="ico" d="M48 176 Q48 142 78 142 Q108 142 108 176"/>
+      <text class="ov-t" x="132" y="116">Sees: answers, risk level</text>
+      <text class="ov-t" x="132" y="150">Does: encrypt, decrypt</text>
+      <circle class="ico plain" cx="146" cy="196" r="9"/>
+      <path class="ico plain" d="M155 196 H186 M176 196 V206 M184 196 V204"/>
+      <text class="ov-t t-plain t-bold" x="198" y="203">Secret key stays here</text>
+      <text class="ov-s" x="32" y="262">Locked into ciphertext before leaving.</text>
+
+      <text class="ov-h" x="490" y="58">② Network</text>
+      <line class="ov-arrow" x1="452" y1="112" x2="938" y2="112"/>
+      <path class="ov-head" d="M948 112 L934 105 L934 119 Z"/>
+      <line class="ov-arrow" x1="948" y1="146" x2="462" y2="146"/>
+      <path class="ov-head" d="M452 146 L466 139 L466 153 Z"/>
+      <rect class="box" x="650" y="96" width="100" height="66"/>
+      <text class="ov-t" x="700" y="136" text-anchor="middle">Router</text>
+      <rect class="ico-fill" x="840" y="98" width="20" height="15"/>
+      <path class="ico cipher" d="M844 98 V92 A6 6 0 0 1 856 92 V98"/>
+      <rect class="ico-fill" x="540" y="132" width="20" height="15"/>
+      <path class="ico cipher" d="M544 132 V126 A6 6 0 0 1 556 126 V132"/>
+      <text class="ov-s" x="480" y="94">Up <tspan id="ov-up" class="t-cipher t-bold">—</tspan></text>
+      <text class="ov-s" x="772" y="180">Down <tspan id="ov-down" class="t-cipher t-bold">—</tspan></text>
+      <line class="ov-tap" x1="700" y1="162" x2="700" y2="208"/>
+      <ellipse class="ico" cx="700" cy="226" rx="30" ry="15"/>
+      <circle class="ico-dot" cx="700" cy="226" r="7"/>
+      <text class="ov-t" x="700" y="270" text-anchor="middle">An eavesdropper sees only ciphertext</text>
+
+      <rect class="zone-c" x="950" y="20" width="440" height="270"/>
+      <text class="ov-h" x="972" y="58">③ Cloud</text>
+      <rect class="ico" x="988" y="96" width="56" height="18"/>
+      <rect class="ico" x="988" y="120" width="56" height="18"/>
+      <rect class="ico" x="988" y="144" width="56" height="18"/>
+      <text class="ov-t" x="1066" y="116">Sees: ciphertext, public model</text>
+      <text class="ov-t" x="1066" y="150">Does: computes on ciphertext</text>
+      <text class="ov-t" x="1066" y="184">Compute time: <tspan id="ov-cloud">—</tspan></text>
+      <text class="ov-t t-cipher t-bold" x="1066" y="224">Holds no CKKS key</text>
+      <text class="ov-s" x="972" y="262">The result goes back still encrypted.</text>
+    </svg>
+    <figcaption><b>Figure 1.</b> Who sees what. <span class="k-plain">Amber</span> is readable data (plaintext); <span class="k-cipher">black</span> is locked data (ciphertext). Numbers are measured for the latest form.</figcaption>
+  </figure>
+
+  <figure class="fig">
+    <svg id="ov-analogy" class="figsvg ov" viewBox="0 0 900 270" role="img" aria-label="Homomorphic encryption as a locked box">
+      <rect class="ov-paper plain-f" x="80" y="40" width="70" height="54"/>
+      <text class="ov-s" x="115" y="74" text-anchor="middle">Data</text>
+      <path class="ico" d="M60 112 H170 V176 H60 Z"/>
+      <path class="ico" d="M60 112 L84 96 M170 112 L146 96"/>
+      <rect class="ico-fill" x="104" y="138" width="22" height="18"/>
+      <path class="ico cipher" d="M108 138 V130 A7 7 0 0 1 122 130 V138"/>
+      <text class="ov-t t-bold" x="115" y="214" text-anchor="middle">① Lock the data</text>
+      <text class="ov-s" x="115" y="244" text-anchor="middle">on the device</text>
+
+      <path class="ov-arrow" d="M210 144 H262"/><path class="ov-head" d="M272 144 L258 137 L258 151 Z"/>
+
+      <path class="ico" d="M352 62 a20 20 0 0 1 32 -16 a28 28 0 0 1 50 8 a18 18 0 0 1 2 34 h-86 a18 18 0 0 1 2 -26 z"/>
+      <text class="ov-t t-bold t-cipher" x="395" y="86" text-anchor="middle">Σ</text>
+      <path class="ico" d="M340 112 H450 V176 H340 Z"/>
+      <rect class="ico-fill" x="384" y="138" width="22" height="18"/>
+      <path class="ico cipher" d="M388 138 V130 A7 7 0 0 1 402 130 V138"/>
+      <path class="ov-arrow thin" d="M395 98 V108"/>
+      <text class="ov-t t-bold" x="395" y="214" text-anchor="middle">② Cloud computes</text>
+      <text class="ov-s" x="395" y="244" text-anchor="middle">never unlocked</text>
+
+      <path class="ov-arrow" d="M490 144 H542"/><path class="ov-head" d="M552 144 L538 137 L538 151 Z"/>
+
+      <path class="ico" d="M620 112 H730 V176 H620 Z"/>
+      <path class="ico" d="M620 112 L644 96 M730 112 L706 96"/>
+      <circle class="ico plain" cx="772" cy="146" r="10"/>
+      <path class="ico plain" d="M762 146 H732 M742 146 V156 M750 146 V154"/>
+      <rect class="ov-paper plain-f" x="634" y="40" width="82" height="54"/>
+      <text class="ov-s" x="675" y="74" text-anchor="middle">Result</text>
+      <text class="ov-t t-bold" x="675" y="214" text-anchor="middle">③ Device unlocks</text>
+      <text class="ov-s" x="675" y="244" text-anchor="middle">holds the CKKS key</text>
+    </svg>
+    <figcaption><b>Figure 2.</b> Homomorphic encryption as a locked box: the cloud computes through the lock and never holds the CKKS key.</figcaption>
+  </figure>
+
+  <div class="glossary">
+    <p class="tcap"><b>Terms</b></p>
+    <dl>
+      <dt>Plaintext</dt><dd>Readable original data, such as the answers.</dd>
+      <dt>Ciphertext</dt><dd>Locked data; it looks like random numbers.</dd>
+      <dt>Homomorphic encryption</dt><dd>A special lock (CKKS here) that lets the cloud add and multiply without unlocking.</dd>
+      <dt>TLS</dt><dd>The outer lock of network transport; it protects data only in transit.</dd>
+      <dt>FPGA</dt><dd>A chip whose circuits can be redesigned; here it is built into an encryption engine.</dd>
+      <dt>Hash</dt><dd>A fingerprint of data: change one bit and the fingerprint changes completely.</dd>
+    </dl>
+  </div>
+
+  <div class="tbl wide">
+    <p class="tcap"><b>Table 1.</b> Live results. <span id="hero-sub" class="hero-sub">Waiting for the first form.</span></p>
+    <table class="booktabs kpis"><thead><tr id="kpi-head"></tr></thead><tbody><tr id="kpi-row"></tr></tbody></table>
+  </div>
+</section>
+
+<!-- 2 Data flow -->
+<section class="panel paper flow-paper" id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" hidden>
+  <h2 class="lead wide">Every step the data takes, from filling in the form to getting the result.</h2>
+  <figure class="fig wide flowfig">
+    <div class="flow-grid">
+      <div class="flow-main">
+        <svg id="canvas" viewBox="10 80 1564 745" role="img" aria-label="EdgeFHE architecture and data flow"></svg>
+        <div class="flow-cap" id="caption" aria-live="polite">
+          <p><span class="cap-step" id="cap-step">Waiting</span><span class="cap-title" id="cap-title">Submit a form on the KV260 screen</span></p>
+          <p class="cap-desc" id="cap-desc">The data flow is replayed here step by step, slowed down.</p>
+          <p class="cap-meta" id="cap-meta"></p>
+        </div>
+      </div>
+      <aside class="flow-side" aria-label="Steps of the run">
+        <div class="side-head"><b>Steps</b><span class="muted" id="run-id">—</span></div>
+        <ol class="steps" id="steps"></ol>
+        <div class="flow-ctl">
+          <span class="seg" id="speed" role="group" aria-label="Playback speed">
+            <button type="button" data-speed="0.6">Slow</button><button type="button" data-speed="1" class="on">Normal</button><button type="button" data-speed="1.8">Fast</button>
+          </span>
+          <button type="button" id="btn-pause">Pause</button>
+          <button type="button" id="btn-replay" disabled>Replay</button>
+        </div>
+        <p class="flow-src">
+          <span class="link" id="link-owner">KV260 events</span>
+          <span class="link" id="link-cloud">Cloud console</span>
+          <span class="badge-demo" id="badge-demo" hidden>Demo mode · simulated data</span>
+        </p>
+      </aside>
+    </div>
+    <figcaption><b>Figure 3.</b> Data flow, slowed down. <span class="k-plain">■ Plaintext</span> stays inside the KV260; <span class="k-cipher">■ Ciphertext</span> crosses the network to the cloud; <span class="k-public">■ Public data</span> is the public key and the handshake. Times next to the steps are measured.</figcaption>
+  </figure>
+</section>
+
+<!-- 3 On the network -->
+<section class="panel paper" id="panel-network" role="tabpanel" aria-labelledby="tab-network" hidden>
+  <h2 class="lead wide">An eavesdropper sees only encrypted packets. Remove the outer lock, and it is still ciphertext.</h2>
+  <figure class="fig wide">
+    <svg id="fig-locks" class="figsvg ov" viewBox="0 0 1400 170" role="img" aria-label="Two locks">
+      <rect class="lock-outer" x="10" y="14" width="620" height="144"/>
+      <text class="ov-t t-bold" x="30" y="46">Outer lock: TLS 1.3</text>
+      <rect class="lock-inner" x="200" y="60" width="410" height="84"/>
+      <text class="ov-t t-bold t-cipher" x="220" y="92">Inner lock: CKKS</text>
+      <rect class="ov-paper plain-f" x="470" y="74" width="120" height="56"/>
+      <text class="ov-t t-plain t-bold" x="530" y="109" text-anchor="middle">Answers</text>
+      <text class="ov-t" x="670" y="56">The outer lock only protects transit; the cloud removes it.</text>
+      <text class="ov-t" x="670" y="96"><tspan class="t-cipher t-bold">The cloud cannot open the inner lock</tspan>; only the KV260 can.</text>
+      <text class="ov-t" x="670" y="136">Remove the outer lock (Figure 6): still ciphertext.</text>
+    </svg>
+    <figcaption><b>Figure 4.</b> Two locks. A normal website has only the outer lock; this system adds an inner lock that even the cloud cannot open.</figcaption>
+  </figure>
+
+  <figure class="fig">
+    <svg id="fig-wire" class="figsvg" viewBox="0 0 680 300" role="img" aria-label="Packets an eavesdropper captures"></svg>
+    <figcaption><b>Figure 5.</b> What an eavesdropper captures: each tile is one encrypted packet, in time order from left to right.</figcaption>
+    <details><summary>Technical details</summary><div id="wire-body"></div></details>
+  </figure>
+
+  <figure class="fig">
+    <svg id="fig-frame" class="figsvg" viewBox="0 0 680 300" role="img" aria-label="Content with the outer lock removed"></svg>
+    <figcaption><b>Figure 6.</b> With the outer lock removed: apart from a 256 B public header, everything is CKKS ciphertext.</figcaption>
+    <details><summary>Technical details</summary><div id="tls-body"></div></details>
+  </figure>
+</section>
+
+<!-- 4 In the cloud -->
+<section class="panel paper" id="panel-cloud" role="tabpanel" aria-labelledby="tab-cloud" hidden>
+  <h2 class="lead wide">The cloud never unlocks the data: it computes the risk score directly on ciphertext, in milliseconds.</h2>
+  <figure class="fig">
+    <svg id="fig-cloud" class="figsvg" viewBox="0 0 680 300" role="img" aria-label="Cloud computation on ciphertext"></svg>
+    <figcaption><b>Figure 7.</b> (a) Each answer's ciphertext is multiplied by a public weight and summed. (b) The ciphertext values are spread uniformly and reveal nothing about the answers.</figcaption>
+    <details><summary>Technical details</summary><div id="cloud-body"></div></details>
+  </figure>
+
+  <figure class="fig">
+    <svg id="fig-time" class="figsvg" viewBox="0 0 680 300" role="img" aria-label="Network time of one form"></svg>
+    <figcaption><b>Figure 8.</b> Where the network time of one form goes (milliseconds).</figcaption>
+    <details><summary>Technical details</summary><div id="time-body"></div></details>
+  </figure>
+</section>
+
+<!-- 5 Why hardware -->
+<section class="panel paper" id="panel-energy" role="tabpanel" aria-labelledby="tab-energy" hidden>
+  <h2 class="lead wide">With dedicated FPGA hardware, the same energy encrypts about 9.4–9.5× more data.</h2>
+  <figure class="fig wide">
+    <svg id="fig-rpj" class="figsvg ov" viewBox="0 0 1400 250" role="img" aria-label="Records encrypted per joule">
+      <line class="axis" x1="420" y1="20" x2="420" y2="214"/>
+      <text class="ov-t t-bold" x="400" y="62" text-anchor="end">FPGA hardware (this work)</text>
+      <rect class="c-cipher" x="420" y="36" width="880" height="40"/>
+      <text class="ov-t t-bold t-inv" x="1290" y="64" text-anchor="end">180,411</text>
+      <text class="ov-t" x="400" y="132" text-anchor="end">Software, OpenFHE (4 cores)</text>
+      <rect class="c-hs" x="420" y="106" width="92" height="40"/>
+      <text class="ov-t" x="522" y="134">18,913</text>
+      <text class="ov-t" x="400" y="198" text-anchor="end">Software, OpenFHE (1 core)</text>
+      <rect class="c-hs" x="420" y="172" width="26" height="40"/>
+      <text class="ov-t" x="456" y="200">5,417</text>
+      <text class="ov-t t-cipher t-bold" x="660" y="134">FPGA: about 9.4–9.5× the 4-core software</text>
+      <text class="ov-s" x="420" y="242">Records encrypted per joule of energy (longer is better)</text>
+    </svg>
+    <figcaption><b>Figure 9.</b> Same KV260, same external energy probe, encryption step only. Two independent sessions gave 9.44× and 9.54×.</figcaption>
+    <details><summary>Technical details</summary><div>
+      <table class="booktabs">
+        <thead><tr><th>Method</th><th class="num">Records / J (mean ± s.d.)</th><th class="num">Records / s</th><th class="num">Board power</th><th class="num">CPU use</th></tr></thead>
+        <tbody>
+          <tr><td>FPGA (this work)</td><td class="num">180,411 ± 873</td><td class="num">1.79 M</td><td class="num">9.93 W</td><td class="num">13%</td></tr>
+          <tr><td>OpenFHE 1.5.1 (4 cores)</td><td class="num">18,913 ± 45</td><td class="num">0.196 M</td><td class="num">10.35 W</td><td class="num">100%</td></tr>
+          <tr><td>OpenFHE 1.5.1 (1 core)</td><td class="num">5,417 ± 19</td><td class="num">0.050 M</td><td class="num">9.22 W</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+      <p class="note">The figure and table show the 10-run session; the 3-run session gave 9.44×. In the 10-run session a whole-board power step of about 56 mW fell on the OpenFHE 4-core rounds; without it the two sessions differ by only about 0.45%. The ratio is therefore cited as about 9.4–9.5×, not as the confidence interval of one session. Records = ciphertexts × 512; energy is gross whole-board energy, idle included. Raw data: <span class="mono">energy_probe/data/v8b_vs_openfhe_10x_20261123_185907</span> and <span class="mono">v8b_vs_openfhe_20261123_184118</span>.</p>
+    </div></details>
+  </figure>
+
+  <figure class="fig wide">
+    <svg id="fig-energy" class="figsvg" viewBox="0 0 1400 300" role="img" aria-label="KV260 whole-board power"></svg>
+    <figcaption><b>Figure 10.</b> KV260 whole-board power (external probe, one sample per 0.1 s). Markers show when forms were transmitted; the dashed line is idle power.</figcaption>
+    <details><summary>Technical details</summary><div id="energy-body"></div></details>
+  </figure>
+</section>
+
+<!-- 6 Proof -->
+<section class="panel paper" id="panel-proof" role="tabpanel" aria-labelledby="tab-proof" hidden>
+  <h2 class="lead wide">The captured packets and the cloud's records have identical fingerprints: anyone can recompute them.</h2>
+  <div class="tbl">
+    <p class="tcap"><b>Table 2.</b> Content fingerprints of one form with the outer lock removed (first 16 hex digits of SHA-256). Changing one bit changes the fingerprint completely.</p>
+    <table class="booktabs" id="tbl-hash"></table>
+    <details><summary>Technical details</summary><div id="hash-body"></div></details>
+  </div>
+
+  <div class="tbl">
+    <p class="tcap"><b>Table 3.</b> Automatic checks, run on each form as soon as its outer lock is removed.</p>
+    <table class="booktabs" id="tbl-gates"></table>
+    <details><summary>Technical details</summary><div id="gates-body"></div></details>
+  </div>
+
+  <section class="seal wide" id="seal-section" aria-labelledby="h-seal">
+    <h2 id="h-seal">Seal and full verification</h2>
+    <div class="seal-row">
+      <div id="seal-body"></div>
+      <div class="actions">
+        <button type="button" id="btn-seal" class="primary">Seal</button>
+        <button type="button" id="btn-verify">Verify</button>
+      </div>
+    </div>
+  </section>
+</section>
+
+<footer class="foot">
+  <p>This page receives public events only; it never shows answers, scores or levels.</p>
+  <details class="ops">
+    <summary>Operator</summary>
+    <div>
+      <ul class="chips" id="chips" aria-label="System status"></ul>
+      <p><label class="auto"><input type="checkbox" id="auto-flow" checked> Switch to “Data flow” when a new form arrives</label>. Keys 1–6 switch tabs.</p>
+      <p id="foot-run" class="mono muted"></p>
+    </div>
+  </details>
+</footer>
+</body>
+</html>

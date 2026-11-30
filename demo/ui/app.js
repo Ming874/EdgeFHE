@@ -1,13 +1,17 @@
-// EdgeFHE owner screen: DOM wiring, Server-Sent Events, form submission, replay and screenshot mode.
+// EdgeFHE owner screen: DOM wiring, Server-Sent Events, form submission, steps, replay and screenshot mode.
 // The page talks only to its own origin: the loopback gateway (127.0.0.1:8080) or the owner-laptop bridge
 // (127.0.0.1:8780), with the paths of demo/edge/EVENTS.md section 5. Runs and the screen's own measurements live in
 // this page's memory only; nothing is written to browser storage, and a reload starts again from the gateway's
 // in-memory event log. All dynamic text is set with textContent.
+//
+// The screen is four steps, one page each: 1 Input, 2 Encryption (the 13 stages), 3 Result, 4 Evidence. A new form
+// run opens step 2; the pager under the page moves between steps.
 import * as L from './lib.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const API = '/api/v1';
 const FIELDS = ['GenHlth', 'HighBP', 'BMI', 'Age'];
+const STEPS = [null, 'Input', 'Encryption', 'Result', 'Evidence'];
 const RECONNECT_MS = 1500;
 const STATUS_RETRY_MS = 2000;
 const TIMER_MS = 100;
@@ -18,14 +22,20 @@ const SHOT_W = 1920;
 const SHOT_H = 1080;
 
 const el = {
-  chipBackend: document.getElementById('chip-backend-value'),
   chipModel: document.getElementById('chip-model-value'),
   chipCloud: document.getElementById('chip-cloud-value'),
   chipLink: document.getElementById('chip-link'),
   chipLinkText: document.getElementById('chip-link-text'),
   bannerDev: document.getElementById('banner-dev'),
   bannerOffline: document.getElementById('banner-offline'),
-  noticeFictional: document.getElementById('notice-fictional'),
+  tabs: [document.getElementById('tab-1'), document.getElementById('tab-2'), document.getElementById('tab-3'),
+    document.getElementById('tab-4')],
+  marks: [document.getElementById('mark-1'), document.getElementById('mark-2'), document.getElementById('mark-3'),
+    document.getElementById('mark-4')],
+  pages: [document.getElementById('step-1'), document.getElementById('step-2'), document.getElementById('step-3'),
+    document.getElementById('step-4')],
+  navPrev: document.getElementById('nav-prev'),
+  navNext: document.getElementById('nav-next'),
   presets: document.getElementById('presets'),
   presetNote: document.getElementById('preset-note'),
   form: document.getElementById('form'),
@@ -42,45 +52,32 @@ const el = {
   msgHighBP: document.getElementById('msg-HighBP'),
   msgBMI: document.getElementById('msg-BMI'),
   msgAge: document.getElementById('msg-Age'),
-  qGenHlth: document.getElementById('q-GenHlth'),
-  qHighBP: document.getElementById('q-HighBP'),
-  qBMI: document.getElementById('q-BMI'),
-  qAge: document.getElementById('q-Age'),
+  bmiHelper: document.getElementById('bmi-helper'),
   bmiHeight: document.getElementById('bmi-height'),
   bmiWeight: document.getElementById('bmi-weight'),
   bmiApply: document.getElementById('bmi-apply'),
-  bmiFormula: document.getElementById('bmi-formula'),
   backendOptions: document.getElementById('backend-options'),
   submit: document.getElementById('submit'),
   formMsg: document.getElementById('form-msg'),
-  historySummary: document.getElementById('history-summary'),
-  historyNote: document.getElementById('history-note'),
   historyList: document.getElementById('history-list'),
   timer: document.getElementById('timer'),
   replayAll: document.getElementById('replay-all'),
   replayDetail: document.getElementById('replay-detail'),
   replayStop: document.getElementById('replay-stop'),
-  replayBanner: document.getElementById('replay-banner'),
-  liveNote: document.getElementById('live-note'),
-  liveNoteIcon: document.getElementById('live-note-icon'),
-  liveNoteText: document.getElementById('live-note-text'),
   thTime: document.getElementById('th-time'),
   stageBody: document.getElementById('stage-body'),
-  stageCaption: document.getElementById('stage-caption'),
-  captionHead: document.getElementById('caption-head'),
-  captionText: document.getElementById('caption-text'),
-  timeSummary: document.getElementById('time-summary'),
+  panel: document.getElementById('panel'),
+  panelKicker: document.getElementById('panel-kicker'),
+  panelHead: document.getElementById('panel-head'),
+  panelText: document.getElementById('panel-text'),
   runWarnings: document.getElementById('run-warnings'),
   levelCard: document.getElementById('level-card'),
   levelKicker: document.getElementById('level-kicker'),
   levelMain: document.getElementById('level-main'),
   levelSub: document.getElementById('level-sub'),
   levelScale: document.getElementById('level-scale'),
-  levelObserved: document.getElementById('level-observed'),
-  levelObservedNote: document.getElementById('level-observed-note'),
   levelCheck: document.getElementById('level-check'),
   levelAnswers: document.getElementById('level-answers'),
-  levelNotes: document.getElementById('level-notes'),
   custodyPl: document.getElementById('custody-pl'),
   ssCustodyPl: document.getElementById('ss-custody-pl'),
   techLogits: document.getElementById('tech-logits'),
@@ -120,16 +117,16 @@ const state = {
   source: null,
   initialSeq: 0,
   shot: L.parseShot(window.location.search),
+  step: 1,
   replay: null,
   timer: null,
   rows: [],
+  ctx: null,
   renderQueued: false,
   presetId: null,
   statusTimer: null,
-  techNotice: '',
   formRun: null,
   pickedStage: null,
-  scrolledFor: null,
   linkText: '',
 };
 
@@ -165,7 +162,6 @@ const ICONS = {
   key: ['M10 14a4 4 0 1 1 0-8 4 4 0 0 1 0 8z', 'M13.5 11.5L21 19', 'M17.5 15.5l2-2', 'M19.5 17.5l1.5-1.5'],
   pubkey: ['M8 13a3 3 0 1 1 0-6 3 3 0 0 1 0 6z', 'M10.5 11.5L16 17', 'M14 15l1.5-1.5', 'M16 5.5a6 6 0 0 1 3.5 3.5',
     'M15 2.5a9.5 9.5 0 0 1 6.5 6.5'],
-  pulse: ['M2 12h4l3-7 4 14 3-7h6'],
   check: ['M4 12.5l5 5L20 6.5'],
   play: ['M7 4l13 8-13 8z'],
   cross: ['M5 5l14 14M19 5L5 19'],
@@ -185,7 +181,7 @@ function badge(kind) {
 }
 
 const STATE_ICON = { done: 'check', active: 'play', fail: 'cross', skip: 'dash', wait: 'circle', idle: 'circle' };
-const STATE_TEXT = { done: '完成', active: '進行中', fail: '未通過', skip: '略過', wait: '等待', idle: '尚未開始' };
+const STATE_TEXT = { done: 'done', active: 'in progress', fail: 'failed', skip: 'skipped', wait: 'waiting', idle: 'not started' };
 
 // ------------------------------------------------------------------------------------------------- network
 function isDev() {
@@ -206,8 +202,8 @@ function setLink(kind, text) {
   const open = kind === 'open';
   el.chipLink.dataset.state = kind;
   el.chipLink.dataset.dev = open && (isDev() || isRehearsal()) ? 'true' : 'false';
-  el.chipLinkText.textContent = open && isDev() ? '模擬閘道・合成資料'
-    : open && isRehearsal() ? 'PC 演練・非板上實測' : text;
+  el.chipLinkText.textContent = open && isDev() ? 'Simulated gateway · synthetic data'
+    : open && isRehearsal() ? 'PC rehearsal · not board data' : text;
   el.chipLink.title = open && isRehearsal() ? L.REHEARSAL_LABEL : '';
 }
 
@@ -222,9 +218,9 @@ async function loadStatus() {
     el.bannerOffline.hidden = true;
     return status;
   } catch (err) {
-    el.bannerOffline.textContent = '本畫面無法連線至本機閘道（/api/v1/status）。請確認展示閘道正在執行；本畫面每 2 秒重試一次。';
+    el.bannerOffline.textContent = 'This screen cannot reach the local gateway (/api/v1/status). Retrying every 2 s.';
     el.bannerOffline.hidden = false;
-    setLink('closed', '閘道連線中斷');
+    setLink('closed', 'Gateway disconnected');
     return null;
   }
 }
@@ -247,10 +243,10 @@ async function start() {
 
 function connect(since) {
   if (state.source) state.source.close();
-  setLink('connecting', '閘道連線中');
+  setLink('connecting', 'Connecting to gateway');
   const source = new EventSource(`${API}/events?since=${since}`);
   state.source = source;
-  source.onopen = () => setLink('open', '閘道連線正常');
+  source.onopen = () => setLink('open', 'Gateway connected');
   source.onmessage = (msg) => {
     let env;
     try { env = JSON.parse(msg.data); } catch (err) { return; }
@@ -260,7 +256,7 @@ function connect(since) {
     source.close();
     if (state.source !== source) return;
     state.source = null;
-    setLink('closed', '閘道連線中斷，正在重新連線');
+    setLink('closed', 'Gateway disconnected, reconnecting');
     setTimeout(reconnect, RECONNECT_MS);
   };
 }
@@ -290,11 +286,60 @@ function handleEnvelope(env) {
   const run = L.applyEvent(state.store, env, performance.now());
   if (!run) return;
   if (!known && L.isFormRun(run) && run.firstSeq > state.initialSeq) {
+    // A new form run (from this screen or from the command line): follow it on the stage page.
     state.follow = true;
+    state.pickedStage = null;
     if (state.replay) stopReplay();
+    if (!state.shot.mode) setStep(2);
   }
   if (env.type === 'client.spawned' && !L.isFormRun(run)) return;
   scheduleRender();
+}
+
+// ----------------------------------------------------------------------------------------------------- steps
+function setStep(n) {
+  const step = Math.min(4, Math.max(1, Number(n) || 1));
+  if (step !== state.step) {
+    state.step = step;
+    window.scrollTo(0, 0);
+  }
+  renderSteps();
+}
+
+function renderSteps() {
+  el.tabs.forEach((tab, i) => {
+    const on = i + 1 === state.step;
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    tab.tabIndex = on ? 0 : -1;
+  });
+  el.pages.forEach((page, i) => { page.hidden = i + 1 !== state.step; });
+  const s = state.step;
+  el.navPrev.hidden = s === 1;
+  el.navPrev.textContent = s > 1 ? `← ${STEPS[s - 1]}` : '';
+  el.navNext.textContent = s < 4 ? `${STEPS[s + 1]} →` : `New input ↺`;
+}
+
+// The small state next to each step name: the run's progress, its level, its evidence.
+function renderMarks(run, view) {
+  const mark = ['', '', '', ''];
+  if (run) {
+    if (!L.runFinished(run)) mark[1] = 'running';
+    else if (run.refused) mark[1] = 'refused';
+    else if (run.fatal) mark[1] = 'stopped';
+    else {
+      const total = L.stageTimes(run).extra.gateway_total_ns;
+      mark[1] = typeof total === 'number' ? L.fmtDuration(total) : 'done';
+    }
+    if (view.state === 'level') mark[2] = view.code;
+    else if (view.state === 'boundary') mark[2] = `L${view.boundary[0]}/L${view.boundary[1]}`;
+    else if (view.state === 'running') mark[2] = '…';
+    else mark[2] = '—';
+  }
+  el.marks.forEach((m, i) => { m.textContent = mark[i]; });
+  // The next step is the primary action once the stages of the displayed run are over.
+  const finished = !!run && L.runFinished(run);
+  el.navNext.classList.toggle('btn-primary', state.step === 2 && finished);
+  el.navNext.classList.toggle('btn-ghost', !(state.step === 2 && finished));
 }
 
 // ---------------------------------------------------------------------------------------------------- form
@@ -324,26 +369,20 @@ function setupForm() {
   const b = fieldSchema('HighBP');
   const bmi = fieldSchema('BMI');
   const age = fieldSchema('Age');
-  el.lgGenHlth.textContent = g.label;
-  el.lgHighBP.textContent = b.label;
-  el.lgBMI.textContent = bmi.label;
-  el.lgAge.textContent = age.label;
-  el.qGenHlth.textContent = g.question || '';
-  el.qHighBP.textContent = b.question || '';
-  el.qBMI.textContent = bmi.question || '';
-  el.qAge.textContent = age.question || '';
+  el.lgGenHlth.textContent = L.fieldText(g).label;
+  el.lgHighBP.textContent = L.fieldText(b).label;
+  el.lgBMI.textContent = L.fieldText(bmi).label;
+  el.lgAge.textContent = L.fieldText(age).label;
   el.unitBMI.textContent = bmi.unit || 'kg/m²';
-  radioGroup(el.optGenHlth, 'GenHlth', g.options);
-  radioGroup(el.optHighBP, 'HighBP', b.options);
+  radioGroup(el.optGenHlth, 'GenHlth', g.options.map((o) => ({ value: o.value, label: L.optionText(g, o) })));
+  radioGroup(el.optHighBP, 'HighBP', b.options.map((o) => ({ value: o.value, label: L.optionText(b, o) })));
   el.inBMI.setAttribute('placeholder', `${bmi.minimum.toFixed(bmi.decimals)}–${bmi.maximum.toFixed(bmi.decimals)}`);
-  if (bmi.helper) el.bmiFormula.textContent = `${bmi.helper.formula}，${bmi.helper.rounding}。`;
-  const ageOptions = [h('option', { text: '請選擇年齡層', attrs: { value: '' } })];
-  for (const o of age.options) ageOptions.push(h('option', { text: o.label, attrs: { value: String(o.value) } }));
+  const ageOptions = [h('option', { text: 'Select…', attrs: { value: '' } })];
+  for (const o of age.options) ageOptions.push(h('option', { text: L.optionText(age, o), attrs: { value: String(o.value) } }));
   for (const o of age.refused_options || []) {
-    ageOptions.push(h('option', { text: `${o.label}（本模型不評估）`, attrs: { value: String(o.value) } }));
+    ageOptions.push(h('option', { text: `${L.optionText(age, o)} (not evaluated)`, attrs: { value: String(o.value) } }));
   }
   el.inAge.replaceChildren(...ageOptions);
-  // The short names of the top-bar chip keep the three backends on one row; the full name is the tooltip.
   const backends = (state.status.backends || ['pl']).map((name) => ({
     value: name, label: L.BACKEND_SHORT[name] || name, title: L.BACKEND_LABELS[name] || name,
   }));
@@ -351,19 +390,13 @@ function setupForm() {
   setRadio('backend', state.status.default_backend || backends[0].value);
   const presets = state.form.presets || [];
   el.presets.replaceChildren(...presets.map((p) => {
-    const button = h('button', { className: 'preset', attrs: { type: 'button', 'aria-pressed': 'false', title: p.label } },
-      h('b', { text: p.id }), h('span', { text: L.PRESET_TAGS[p.role] || '範例' }));
+    const tag = L.PRESET_TAGS[p.role] || '';
+    const button = h('button', { className: tag ? 'preset has-tag' : 'preset', attrs: { type: 'button', 'aria-pressed': 'false' } },
+      h('b', { text: p.id }), tag ? h('span', { text: tag }) : null);
     button.dataset.preset = p.id;
     button.addEventListener('click', () => applyPreset(p));
     return button;
   }));
-  const notice = state.form.notice || [];
-  if (notice[1]) el.noticeFictional.replaceChildren(h('strong', { text: '請只填寫虛構的回答。' }), notice[1]);
-  // Under the level card: not a diagnosis, and a level rather than a probability. The training-data note goes to the
-  // technical details.
-  const notes = [notice[0], notice[2]].filter(Boolean).map((t) => h('li', { text: t }));
-  if (notes.length) el.levelNotes.replaceChildren(...notes);
-  state.techNotice = notice[3] || '';
   const main = presets.find((p) => p.role === 'main');
   if (main) applyPreset(main);
 }
@@ -397,22 +430,21 @@ function runBackend(run) {
 }
 
 // Whenever the displayed run changes (page load, a new run, a history entry, screenshot mode), the form shows that
-// run's own answers, or an empty form when this page does not know them, so that the form and the result never
-// belong to different runs. Edits after that stay until the displayed run changes again.
+// run's own answers when this page knows them. When it does not (a run from before a reload, or from the command
+// line), the form keeps what it has: the result page names the answers it belongs to, or says they are unknown.
+// Edits after that stay until the displayed run changes again.
 function syncForm(run) {
   if (!run) return;
   if (state.formRun === run.id) return;
-  state.formRun = run.id;
   const values = runValues(run);
-  if (values) {
-    applyValues(values);
-    const backend = runBackend(run);
-    if (backend) setRadio('backend', backend);
-    onFormInput();
-  } else {
-    applyValues({ GenHlth: null, HighBP: null, BMI: '', Age: null });
-    onFormInput(true);
-  }
+  // The event stream can bring this run before the POST reply that carries its answers: wait for the reply.
+  if (!values && state.pending) return;
+  state.formRun = run.id;
+  if (!values) return;
+  applyValues(values);
+  const backend = runBackend(run);
+  if (backend) setRadio('backend', backend);
+  onFormInput();
 }
 
 function readForm() {
@@ -439,8 +471,8 @@ function onFormInput(quiet) {
     button.setAttribute('aria-pressed', button.dataset.preset === state.presetId ? 'true' : 'false');
   }
   const empty = FIELDS.every((name) => values[name] === null || values[name] === '');
-  el.presetNote.textContent = preset ? `${preset.id}｜${preset.label}`
-    : empty ? '請選擇一份示範表單，或自行填寫下列四個欄位。' : '自行填寫的表單（請只填寫虛構的回答）。';
+  el.presetNote.replaceChildren(...(preset ? [h('b', { text: preset.id }), ` ${L.presetText(preset)}`]
+    : [empty ? 'Pick an example, or fill in the four fields.' : 'Custom answers (fictional only).']));
   const check = L.checkForm(values, state.form);
   const msgs = FIELD_MSG();
   for (const name of FIELDS) {
@@ -453,28 +485,17 @@ function onFormInput(quiet) {
 function applyBmiHelper() {
   const bmi = L.bmiFromMetric(el.bmiHeight.value, el.bmiWeight.value);
   if (bmi === null) {
-    el.msgBMI.textContent = '請輸入合理的身高（公分）與體重（公斤）後再計算。';
+    el.msgBMI.textContent = 'Enter a plausible height (cm) and weight (kg).';
     return;
   }
   el.inBMI.value = bmi.toFixed(1);
+  el.bmiHelper.open = false;
   onFormInput();
 }
 
 // The message under the submit button; `line` is the fixed no-retry line under a gateway error.
 function setFormMessage(text, line) {
   el.formMsg.replaceChildren(...[text, line].filter(Boolean).map((t) => h('span', { text: t })));
-  if (text) revealInColumn(el.formMsg);
-}
-
-// Above 1860 CSS px each column scrolls by itself: bring a message into view inside its column only, so that the
-// page itself never scrolls.
-function revealInColumn(node) {
-  const col = node.closest('.col');
-  if (!col || col.scrollHeight <= col.clientHeight) return;
-  const r = node.getBoundingClientRect();
-  const c = col.getBoundingClientRect();
-  if (r.bottom > c.bottom) col.scrollTop += r.bottom - c.bottom + 8;
-  else if (r.top < c.top) col.scrollTop -= c.top - r.top + 8;
 }
 
 async function submitForm(event) {
@@ -504,15 +525,16 @@ async function submitForm(event) {
   state.pending = null;
   if (body && typeof body.run === 'string') state.local.set(body.run, { submitAt: t0, postMs: t1 - t0, values, backend });
   if (!res) {
-    setFormMessage('本畫面無法連線至本機閘道，表單未送出。');
-  } else if (res.status === 202) {
+    setFormMessage('This screen cannot reach the local gateway; the form was not sent.');
+  } else if (res.status === 202 || (res.status === 400 && body && body.run)) {
+    // Accepted, or refused on the device: the stage page shows what happened.
     setFormMessage('');
-  } else if (res.status === 400 && body && body.run) {
-    // The field message and the level card give the reason and the refusal note; one short line here.
-    setFormMessage('本系統於本機拒絕此筆輸入。');
+    setStep(2);
   } else {
-    // The gateway did not start a run (busy, lock, configuration): its one-sentence message, then the fixed line.
-    const text = body && body.message ? body.message : `本機閘道拒絕此請求（HTTP ${res.status}）。`;
+    // The gateway did not start a run (busy, lock, configuration): the status and code, then the fixed line.
+    const code = body && typeof body.code === 'string' ? `, ${body.code}` : '';
+    const text = res.status === 409 ? `The gateway is busy with another run (HTTP 409${code}).`
+      : `The gateway did not start a run (HTTP ${res.status}${code}).`;
     setFormMessage(text, res.status === 409 || res.status >= 500 ? L.NO_RETRY_LINE : '');
   }
   scheduleRender();
@@ -561,30 +583,24 @@ function renderStatic() {
   if (!st) return;
   const m = st.model || {};
   const sha = String(m.sha256 || '');
-  // The chip key already says 模型: the value is the plain name and the hash prefix; the full hash is the tooltip.
-  el.chipModel.textContent = `CDC 糖尿病・${sha.slice(0, 8) || '—'}`;
-  el.chipModel.title = sha ? `${L.MODEL_NAME}，SHA-256 ${sha}` : '';
+  el.chipModel.textContent = `Model ${sha.slice(0, 8) || '—'}`;
+  el.chipModel.title = sha ? `${L.MODEL_NAME}, SHA-256 ${sha}` : '';
   const c = st.cloud || {};
-  const tls = `${c.protocol || 'TLS 1.3'}${c.mutual_authentication ? ' 雙向認證' : ''}`;
-  el.chipCloud.textContent = `${c.host || '—'}:${c.port || '—'}・${tls}`;
+  const tls = `${c.protocol || 'TLS 1.3'}${c.mutual_authentication ? ', mutual auth' : ''}`;
+  el.chipCloud.textContent = `Cloud ${c.host || '—'}:${c.port || '—'} · ${tls}`;
   const dev = st.dev_fixture;
   const lines = [];
-  if (dev && isRehearsal()) lines.push('合成資料・PC 演練・非實測');
-  else if (dev) lines.push('開發用合成資料，非實測結果');
-  else if (isRehearsal()) lines.push('PC 演練・非板上實測');
+  if (dev && isRehearsal()) lines.push('Synthetic data · PC rehearsal · not measured.');
+  else if (dev) lines.push('Synthetic development data, not measured on the board.');
+  else if (isRehearsal()) lines.push('PC rehearsal values, not measured on the board.');
   el.bannerDev.replaceChildren(...lines.map((t) => h('span', { text: t })));
   el.bannerDev.title = dev ? dev.file || '' : '';
   el.bannerDev.hidden = !lines.length;
-  // In the PC rehearsal every measured figure comes from the rehearsal container: the column header, the legend of
-  // the live markers and the stage screenshot say so.
   const labels = L.timeLabels(isRehearsal());
   el.thTime.textContent = labels.header;
-  el.liveNoteText.textContent = labels.legend;
   el.ssTimeLabel.textContent = labels.fact;
-  el.historySummary.textContent = '執行紀錄（含回答與等級，存於閘道記憶體）';
-  el.historyNote.textContent = '本清單取自本機閘道記憶體中的事件，重新整理本頁後仍會列出，本機閘道停止後才清除。'
-    + (retainPrivate() ? `此外，本機閘道將每次推論的私有紀錄${L.keptText(isRehearsal())}。` : '');
-  setLink(el.chipLink.dataset.state || 'connecting', state.linkText || '閘道連線中');
+  el.techNote.textContent = 'Score = B + Σ w·z with z = (x − μ) / σ. Model trained on the U.S. CDC BRFSS survey.';
+  setLink(el.chipLink.dataset.state || 'connecting', state.linkText || 'Connecting to gateway');
 }
 
 function render() {
@@ -608,14 +624,14 @@ function render() {
     times: L.stageTimes(run, localMeasure(run)),
     marks: L.liveMarks(run, sizes),
   };
-  el.chipBackend.textContent = L.BACKEND_SHORT[backend] || backend;
-  el.chipBackend.title = L.BACKEND_LABELS[backend] || backend;
+  const view = L.levelView(run, state.form);
   syncForm(run);
+  renderSteps();
+  renderMarks(run, view);
   renderStages(ctx);
-  renderTimeSummary(ctx);
-  renderCaption(ctx);
+  renderPanel(ctx);
   renderWarnings(run);
-  renderLevel(run);
+  renderLevel(run, view);
   renderTech(run);
   renderCustody(backend);
   renderEvidence(run);
@@ -624,7 +640,6 @@ function render() {
   renderTimer(run, active);
   if (state.shot.mode === 'stage') renderShotStage(ctx);
   if (state.replay) tickReplay();
-  revealResult(run);
 }
 
 // Whether the private record of this run stays on the board: the wiped event says so for a finished run; before
@@ -634,61 +649,46 @@ function retainedFor(run) {
   return retainPrivate();
 }
 
-// At 1860 CSS px or less the result card is above the stage table; when a new run ends while the card is out of view
-// (the page was scrolled to follow the stages), bring the card back into view once.
-function revealResult(run) {
-  if (state.shot.mode || !run || !L.runFinished(run) || state.scrolledFor === run.id) return;
-  state.scrolledFor = run.id;
-  if (run.firstSeq <= state.initialSeq) return;
-  const r = el.levelCard.getBoundingClientRect();
-  if (r.top < 0 || r.bottom > window.innerHeight) el.levelCard.scrollIntoView({ block: 'nearest' });
-}
-
-// Live markers from the board's kernel counters (sampled every 25 ms). Each one is a moment measured from the
-// client's start, not a duration; the counters are the client's cumulative read and write bytes. A marker is a list
-// of parts: strings, and {at: '啟動後 1.50 s'}, which the table keeps on one line.
-function liveParts(n, ctx, detail = false) {
+// Live markers from the board's kernel counters (sampled every 25 ms), for the stage screenshot. Each one is a moment
+// measured from the client's start, not a duration; the counters are the client's cumulative read and write bytes.
+function liveText(n, ctx, detail = false) {
   const { run, marks: m, states } = ctx;
-  if (!run) return [];
+  if (!run) return '';
   const st = states[n - 1];
   if (st === 'fail') {
-    if (run.refused) return [`本機拒絕：${run.refused.code}`];
-    if (run.fatal) return [`停止：${run.fatal.code}`];
+    if (run.refused) return `refused: ${run.refused.code}`;
+    if (run.fatal) return `stopped: ${run.fatal.code}`;
   }
-  if (run.refused) return [];
+  if (run.refused) return '';
   const pl = run.backend === 'pl';
-  const at = (t) => ({ at: `啟動後 ${L.fmtDuration(t)}` });
-  const waiting = (text) => (st === 'active' ? [text] : []);
+  const at = (t) => `${L.fmtDuration(t)} after start`;
+  const waiting = (text) => (st === 'active' ? text : '');
   switch (n) {
     case 4:
-      if (!pl) return [];
-      return m.load !== null ? ['LOAD 中斷・', at(m.load)] : waiting('等待 LOAD 中斷');
+      if (!pl) return '';
+      return m.load !== null ? `LOAD interrupt · ${at(m.load)}` : waiting('waiting for the LOAD interrupt');
     case 5:
-      return m.firstWrite !== null ? ['首次寫出・', at(m.firstWrite)] : waiting('等待 TLS 交握');
+      return m.firstWrite !== null ? `first write · ${at(m.firstWrite)}` : waiting('waiting for the TLS handshake');
     case 8:
-      if (!pl) return [];
-      return m.enc !== null ? ['ENC 中斷・', at(m.enc)] : waiting('等待 ENC 中斷');
+      if (!pl) return '';
+      return m.enc !== null ? `ENC interrupt · ${at(m.enc)}` : waiting('waiting for the ENC interrupt');
     case 9:
-      if (m.uploadStarted === null) return waiting('等待上傳');
-      if (m.uploadDone === null) return [`上傳中：累計寫出 ${L.fmtBytes(m.wchar)}（含交握）`];
-      return ['上傳完成・', at(m.uploadDone), detail ? `（累計寫出 ${L.fmtBytes(m.wchar)}，含 TLS 交握）` : ''];
+      if (m.uploadStarted === null) return waiting('waiting for the upload');
+      if (m.uploadDone === null) return `uploading: ${L.fmtBytes(m.wchar)} written (incl. handshake)`;
+      return `upload done · ${at(m.uploadDone)}${detail ? ` (${L.fmtBytes(m.wchar)} written, incl. TLS handshake)` : ''}`;
     case 10:
-      return run.fatal ? [] : ['運算時間見雲端畫面'];
+      return run.fatal ? '' : 'compute time: see the cloud screen';
     case 11:
-      if (m.downloaded === null || m.downloadStarted === null) return waiting('等待下載');
-      if (m.downloadDone === null) return [`下載中：累計讀入 ${L.fmtBytes(m.downloaded)}`];
-      return ['下載完成・', at(m.downloadDone), detail ? `（上傳開始後累計讀入 ${L.fmtBytes(m.downloaded)}）` : ''];
+      if (m.downloaded === null || m.downloadStarted === null) return waiting('waiting for the download');
+      if (m.downloadDone === null) return `downloading: ${L.fmtBytes(m.downloaded)} read`;
+      return `download done · ${at(m.downloadDone)}${detail ? ` (${L.fmtBytes(m.downloaded)} read after the upload began)` : ''}`;
     case 13:
-      if (!run.wiped) return [];
-      if (run.fatal && !run.result) return ['暫存檔已覆寫並刪除，未分級'];
-      return [retainedFor(run) ? L.keptMarker(isRehearsal()) : '暫存檔已覆寫並刪除'];
+      if (!run.wiped) return '';
+      if (run.fatal && !run.result) return 'temporary files wiped, not graded';
+      return retainedFor(run) ? L.keptMarker(isRehearsal()) : 'temporary files wiped';
     default:
-      return [];
+      return '';
   }
-}
-
-function liveText(n, ctx, detail = false) {
-  return liveParts(n, ctx, detail).map((p) => (typeof p === 'string' ? p : p.at)).join('');
 }
 
 // Stages whose markers come from the board's kernel counters (DMA interrupts, wchar/rchar).
@@ -701,49 +701,40 @@ function timeCell(group, ctx) {
   const td = h('td', { className: group.stages.length > 1 ? 'st-time st-group' : 'st-time' });
   td.rowSpan = group.stages.length;
   const measured = t && typeof t.ns === 'number';
-  let source = L.SOURCES[group.source];
-  if (group.id === 'submit' && t.recorded) source += '（紀錄）';
-  td.append(h('b', { text: measured ? L.fmtDuration(t.ns) : '—' }), h('span', { className: 'src', text: source }));
+  td.title = L.sourceLabel(group.source, isRehearsal()) + (t && t.recorded ? ' (recorded)' : '');
+  td.append(h('b', { text: measured ? L.fmtDuration(t.ns) : '—' }));
   if (group.stages.length > 1) td.append(h('small', { text: L.groupLabel(group) }));
   if (group.id === 'submit' && !measured && ctx.run && L.runFinished(ctx.run) && !ctx.run.refused) {
-    td.append(h('small', { text: '非本畫面送出，未量測' }));
+    td.append(h('small', { text: 'not sent from this screen' }));
   }
-  return td;
-}
-
-function liveLine(n, ctx) {
-  const parts = liveParts(n, ctx).filter(Boolean);
-  if (!parts.length) return null;
-  const text = liveText(n, ctx);
-  const kernel = kernelMarker(n, ctx.backend) && !/^(本機拒絕|停止)/.test(text);
-  return h('span', { className: kernel ? 'st-live st-kernel' : 'st-live' }, kernel ? icon('pulse', 'icon live-icon') : null,
-    h('span', {}, ...parts.map((p) => (typeof p === 'string' ? p : h('span', { className: 'nowrap', text: p.at })))));
-}
-
-function bytesCell(d) {
-  const td = h('td', { className: d.bytesText ? 'st-bytes st-bytes-text' : 'st-bytes', attrs: { title: d.bytesNote } });
-  if (d.bytesPrefix) td.append(h('span', { className: 'bytes-prefix', text: d.bytesPrefix }));
-  td.append(d.bytes);
-  if (d.bytesWire) td.append(h('small', { text: d.bytesWire }));
   return td;
 }
 
 function renderStages(ctx) {
   const rows = [];
+  const letters = 'abcd';
   for (const d of ctx.defs) {
+    const phaseIndex = L.PHASES.findIndex((p) => p.first === d.n);
+    if (phaseIndex >= 0) {
+      const p = L.PHASES[phaseIndex];
+      rows.push(h('tr', { className: `phase phase-${p.id}` },
+        h('th', { attrs: { colspan: '5', scope: 'colgroup' } }, h('span', { className: 'phase-letter', text: `${letters[phaseIndex]}.` }), p.title)));
+    }
+    const phase = L.PHASES.find((p) => d.n >= p.first && d.n <= p.last);
     const st = ctx.states[d.n - 1];
     const tr = h('tr', {
+      className: `stage in-${phase ? phase.id : 'setup'}`,
       dataset: { stage: String(d.n), state: st },
       attrs: { tabindex: '0', 'aria-selected': state.pickedStage === d.n ? 'true' : 'false' },
     });
     if (state.pickedStage === d.n) tr.classList.add('is-picked');
     tr.append(h('td', { className: 'c-n' }, h('span', { className: 'st-num' }, icon(STATE_ICON[st], 'icon state-icon'),
       h('span', { text: String(d.n) }), h('span', { className: 'sr-only', text: STATE_TEXT[st] }))));
-    tr.append(h('td', { attrs: { title: `${d.title}・${d.where}：按一下顯示說明` } },
-      h('span', { className: 'st-title', text: d.title }), liveLine(d.n, ctx)));
-    tr.append(h('td', { className: 'st-place', text: d.place }));
+    const fail = st === 'fail' ? liveText(d.n, ctx) : '';
+    tr.append(h('td', { className: 'st-title-cell', attrs: { title: `${d.title} · ${d.where}` } },
+      h('span', { className: 'st-title', text: d.title }), fail ? h('span', { className: 'st-fail', text: fail }) : null));
+    tr.append(h('td', { className: 'st-place', text: L.PLACES[d.place] || d.place }));
     tr.append(h('td', {}, h('span', { className: 'st-badges' }, ...d.badges.map(badge))));
-    tr.append(bytesCell(d));
     const g = L.groupOfStage(d.n);
     if (g.stages[0] === d.n) tr.append(timeCell(g, ctx));
     tr.addEventListener('click', () => pickStage(d.n));
@@ -758,10 +749,10 @@ function renderStages(ctx) {
   const focused = document.activeElement && document.activeElement.closest
     ? document.activeElement.closest('#stage-body tr') : null;
   el.stageBody.replaceChildren(...rows);
-  state.rows = rows;
+  state.rows = rows.filter((tr) => tr.dataset.stage);
   state.ctx = ctx;
   if (focused) {
-    const again = rows.find((tr) => tr.dataset.stage === focused.dataset.stage);
+    const again = state.rows.find((tr) => tr.dataset.stage === focused.dataset.stage);
     if (again) again.focus({ preventScroll: true });
   }
 }
@@ -771,68 +762,81 @@ function pickStage(n) {
   scheduleRender();
 }
 
-// The plain-language caption under the table: the replayed group, the active stage of a running form, or a stage
-// the presenter picked. While it is shown, the time summary of the finished run steps aside.
-function captionStages(ctx) {
+// The panel beside the stage table says, in one heading and one sentence, what is happening: the replayed group,
+// a stage the presenter picked, the active stage of a running form, or how the run ended.
+function renderPanel(ctx) {
+  const { run, defs, states } = ctx;
+  let kicker;
+  let head;
+  let text;
+  let tone;
   const r = state.replay;
   if (r) {
     const seg = L.replayAt(r.plan, performance.now() - r.t0);
-    return seg ? seg.stages : null;
+    const cap = seg ? L.stageCaption(defs, seg.stages) : null;
+    kicker = r.line || r.plan.banner;
+    head = cap ? cap.head : 'Replay finished';
+    text = cap ? cap.text : '';
+    tone = 'replay';
+  } else if (state.pickedStage) {
+    const cap = L.stageCaption(defs, [state.pickedStage]);
+    kicker = 'Stage detail';
+    head = cap.head;
+    text = cap.text;
+    tone = 'pick';
+  } else if (!run) {
+    kicker = 'Not started';
+    head = 'Submit the form in step 1.';
+    text = 'Set-up and encryption run on the KV260; the cloud computes on ciphertext; decryption happens back here.';
+    tone = 'idle';
+  } else if (run.refused) {
+    kicker = 'Refused on the device';
+    head = L.refusalText(run.refused.code);
+    text = 'Nothing was encrypted and nothing was sent: Wireshark shows no new connection.';
+    tone = 'bad';
+  } else if (run.fatal) {
+    const i = states.indexOf('fail');
+    kicker = i >= 0 ? `Stopped at stage ${i + 1}` : 'Stopped';
+    head = L.errorText(run.fatal.code);
+    text = `Code ${run.fatal.code}. ${L.NO_RETRY_LINE}`;
+    tone = 'bad';
+  } else if (!L.runFinished(run)) {
+    const i = states.indexOf('active');
+    const cap = i >= 0 ? L.stageCaption(defs, [i + 1]) : null;
+    kicker = 'In progress';
+    head = cap ? cap.head : 'Starting';
+    text = cap ? cap.text : '';
+    tone = 'active';
+  } else if (run.result && !run.result.passed) {
+    kicker = 'Verification failed';
+    head = 'No level is shown.';
+    text = 'The CKKS result differs from the plaintext reference beyond the tolerance.';
+    tone = 'bad';
+  } else {
+    kicker = 'Completed';
+    head = 'All 13 stages done.';
+    text = 'The cloud saw only ciphertext. The result was decrypted on this KV260.';
+    tone = 'ok';
   }
-  if (ctx.run && !L.runFinished(ctx.run)) {
-    const i = ctx.states.indexOf('active');
-    if (i >= 0) return [i + 1];
-  }
-  return state.pickedStage ? [state.pickedStage] : null;
+  el.panel.dataset.tone = tone;
+  el.panelKicker.textContent = kicker;
+  el.panelHead.textContent = head;
+  el.panelText.textContent = text;
 }
 
-function renderCaption(ctx) {
-  const cap = L.stageCaption(ctx.defs, captionStages(ctx));
-  el.stageCaption.hidden = !cap;
-  el.timeSummary.hidden = !!cap;
-  if (!cap) return;
-  el.captionHead.textContent = cap.head;
-  el.captionText.textContent = cap.text;
-}
-
-function renderTimeSummary(ctx) {
-  const { run, times } = ctx;
-  const x = times.extra || {};
-  if (!run || !run.exited || typeof x.wall_ns !== 'number') {
-    el.timeSummary.textContent = run && run.wiped ? L.wipeText(retainedFor(run), run.backend === 'pl', isRehearsal()) : '';
-    return;
-  }
-  const f = L.fmtDuration;
-  const parts = [];
-  if (typeof times.cold.ns === 'number') parts.push(`第 4–5 階段 ${f(times.cold.ns)}`);
-  if (typeof x.elapsed_ns === 'number') parts.push(`第 6–12 階段與收尾 ${f(x.elapsed_ns)}`);
-  if (typeof x.unitemized_ns === 'number' && typeof x.input_read_ns === 'number') {
-    parts.push(`程式啟動、讀取 CSV 與結束 ${f(x.unitemized_ns + x.input_read_ns)}`);
-  }
-  // The gateway's own total (commitment to wipe) is the timer above the table.
-  let text = `${isRehearsal() ? 'PC 演練值：' : ''}加密程式共執行 ${f(x.wall_ns)}（閘道量測）`;
-  if (parts.length) text += `，其中${parts.join('、')}`;
-  text += '。';
-  // A kept private record is stated in full; otherwise the stage 13 marker says that the files were wiped.
-  if (run.wiped && retainedFor(run)) text += L.wipeText(true, run.backend === 'pl', isRehearsal());
-  el.timeSummary.textContent = text;
-}
-
-// Non-fatal error events (a watchdog report, a sampler or record problem): each message with its code, then the fixed
-// line once, unless the level card already shows it for a fatal error of the same run.
+// Non-fatal error events (a watchdog report, a sampler or record problem): their codes, then the fixed line once.
 function renderWarnings(run) {
   const items = [];
   if (run) {
     for (const e of run.errors) {
-      if (!e.fatal && e.message) items.push(h('li', { text: `${e.message}（${e.code}）` }));
+      if (!e.fatal && e.code) items.push(h('li', { text: `Warning: ${e.code}`, attrs: { title: e.message || '' } }));
     }
     if (items.length && !run.fatal) items.push(h('li', { className: 'warn-line', text: L.NO_RETRY_LINE }));
   }
   el.runWarnings.replaceChildren(...items);
 }
 
-function renderLevel(run) {
-  const v = L.levelView(run, state.form);
+function renderLevel(run, v) {
   el.levelCard.dataset.state = v.state;
   const set = (kicker, main, sub, check) => {
     el.levelKicker.textContent = kicker;
@@ -840,42 +844,30 @@ function renderLevel(run) {
     el.levelSub.textContent = sub || '';
     el.levelCheck.textContent = check || '';
   };
-  let observed = false;
   switch (v.state) {
     case 'idle':
-      set('尚未送出表單', '—', '請於左側選擇示範表單或填寫虛構的回答，再按「於本機加密並送出」。');
+      set('No result yet', '—', 'Submit the form in step 1.');
       break;
     case 'running':
-      set('推論進行中', '加密與運算中', '本機正在加密並等待雲端電腦回傳密文；完成前本畫面不顯示風險等級。');
+      set('In progress', 'Encrypting…', 'The level appears once the KV260 decrypts the result.');
       break;
     case 'level':
-      set('風險等級', v.name || '—', v.label || '', v.errorText);
-      observed = !!v.observed;
+      set('Risk level', v.name, v.label, `Verified. ${v.errorText}`);
       break;
     case 'boundary':
-      set('風險等級', v.title, v.explain, v.errorText);
+      set('Risk level', v.title, v.explain, `Verified. ${v.errorText}`);
       break;
     case 'unverified':
-      set('推論驗證失敗', '不顯示風險等級', v.message, v.errorText);
+      set('Verification failed', 'No level shown', v.message, v.errorText);
       break;
     case 'refused':
-      set('本機拒絕此筆輸入', '不進行評估', v.message, v.note);
+      set('Refused on the device', 'Not evaluated', v.message, 'Nothing was encrypted or sent.');
       break;
     case 'error':
-      // The gateway's one-sentence message is the headline, the code is secondary, and one fixed line follows.
-      set('此次推論未完成', v.message || v.code || '—', `${v.stop ? '停止代碼' : '錯誤代碼'}：${v.code || '—'}`, v.line);
+      set('Run not completed', v.message, `${v.stop ? 'Stop' : 'Error'} code: ${v.code || '—'}`, v.line);
       break;
     default:
       set('—', '—', '');
-  }
-  // The observed rate is a statistic of the test data, labelled as such, with the note that it is not the
-  // respondent's own probability.
-  if (observed) {
-    el.levelObserved.replaceChildren(h('b', { className: 'stat-tag', text: '資料集統計' }), v.observed);
-    el.levelObservedNote.textContent = (state.form.levels && state.form.levels.observed_note) || '';
-  } else {
-    el.levelObserved.replaceChildren();
-    el.levelObservedNote.textContent = '';
   }
   renderAnswers(run, v.state);
   const nodes = [];
@@ -885,7 +877,6 @@ function renderLevel(run) {
       if (v.state === 'level' && v.level === item.level) li.classList.add('is-current');
       if (v.state === 'boundary' && v.boundary.includes(item.level)) li.classList.add('is-near');
       nodes.push(li);
-      if (v.state === 'boundary' && item.level === v.boundary[0]) nodes.push(h('li', { className: 'is-edge', text: '邊界' }));
     }
   }
   el.levelScale.replaceChildren(...nodes);
@@ -899,20 +890,12 @@ function renderAnswers(run, viewState) {
   }
   const values = runValues(run);
   if (!values) {
-    el.levelAnswers.textContent = '本畫面未取得此結果的回答，因此表單已清空。';
+    el.levelAnswers.textContent = 'This screen did not receive the answers of this run.';
     return;
   }
   const preset = L.presetFor(values, state.form.presets);
-  const who = preset ? `示範表單 ${preset.id}` : '自行填寫';
-  el.levelAnswers.textContent = `${viewState === 'running' ? '本次回答' : '此結果對應的回答'}（${who}）：`
-    + `${L.answersText(values, state.form)}`;
-}
-
-function optionLabel(field, value) {
-  if (field.kind !== 'choice') return typeof value === 'number' ? value.toFixed(field.decimals || 0) : String(value);
-  const all = [...(field.options || []), ...(field.refused_options || [])];
-  const o = all.find((x) => x.value === value);
-  return o ? o.label : String(value);
+  const who = preset ? `example ${preset.id}` : 'custom';
+  el.levelAnswers.textContent = `Answers (${who}): ${L.answersText(values, state.form)}`;
 }
 
 function contributionBar(value, scale) {
@@ -930,44 +913,41 @@ function renderTech(run) {
   if (!run || !run.result || !run.owner || !Array.isArray(run.owner.contributions)) {
     el.techLogits.replaceChildren();
     el.contribBody.replaceChildren();
-    el.techNote.textContent = `完成推論後，本區顯示 CKKS 解密分數、明文參考分數與各特徵的貢獻。${state.techNotice || ''}`;
     return;
   }
   const r = run.result;
   const o = run.owner;
-  const plain = r.plain_boundary ? `介於 L${r.plain_boundary[0]}／L${r.plain_boundary[1]}`
-    : r.plain_level ? `第 ${r.plain_level} 級` : '—';
+  const plain = r.plain_boundary ? `between L${r.plain_boundary[0]} and L${r.plain_boundary[1]}`
+    : r.plain_level ? `Level ${r.plain_level}` : '—';
   const same = (r.plain_level === r.level) && JSON.stringify(r.plain_boundary) === JSON.stringify(r.boundary);
   const rows = [
-    ['CKKS 解密分數（logit）', L.fmtSigned(r.logit_ckks, 6)],
-    ['明文參考分數（logit）', L.fmtSigned(r.logit_plain, 6)],
-    ['兩者差異', `${L.fmtSci(r.abs_error)}（容許 ${L.fmtSci(r.max_abs_error)}）`],
-    ['明文參考分數的分級', `${plain}${r.passed ? (same ? '（與 CKKS 結果相同）' : '（與 CKKS 結果不同）') : ''}`],
-    ['模型', `${L.MODEL_NAME}（SHA-256 ${String(run.model_sha256 || '').slice(0, 8) || '—'}…）`],
-    ['模型識別碼（技術用）', run.model || '—'],
+    ['Decrypted CKKS score (logit)', L.fmtSigned(r.logit_ckks, 6)],
+    ['Plaintext reference score (logit)', L.fmtSigned(r.logit_plain, 6)],
+    ['Difference |Δ|', `${L.fmtSci(r.abs_error)} (tolerance ${L.fmtSci(r.max_abs_error)})`],
+    ['Level of the plaintext score', `${plain}${r.passed ? (same ? ', same as CKKS' : ', differs from CKKS') : ''}`],
+    ['Model', `${L.MODEL_NAME} (SHA-256 ${String(run.model_sha256 || '').slice(0, 8) || '—'}…), ${run.model || '—'}`],
   ];
   el.techLogits.replaceChildren(...rows.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })]));
   const values = o.values || {};
   const scale = Math.max(Math.abs(o.bias || 0), ...o.contributions.map((c) => Math.abs(c)));
   const body = (o.features || FIELDS).map((name, i) => {
-    const field = fieldSchema(name) || { short: name, kind: 'number' };
-    return h('tr', {}, h('td', { text: field.short || field.label || name }), h('td', { text: optionLabel(field, values[name]) }),
+    const field = fieldSchema(name) || { name, kind: 'number' };
+    return h('tr', {}, h('td', { text: L.fieldText(field).label }), h('td', { text: L.valueText(field, values[name]) }),
       h('td', { text: L.fmtSigned(o.z[i], 3) }), h('td', { text: L.fmtSigned(o.contributions[i], 3) }),
       h('td', {}, contributionBar(o.contributions[i], scale)));
   });
-  body.push(h('tr', {}, h('td', { text: '偏差 B' }), h('td', { text: '' }), h('td', { text: '' }),
+  body.push(h('tr', {}, h('td', { text: 'Bias B' }), h('td', { text: '' }), h('td', { text: '' }),
     h('td', { text: L.fmtSigned(o.bias, 3) }), h('td', {}, contributionBar(o.bias, scale))));
-  body.push(h('tr', { className: 'total' }, h('td', { text: '合計' }), h('td', { text: '明文參考分數' }), h('td', { text: '' }),
+  body.push(h('tr', { className: 'total' }, h('td', { text: 'Score' }), h('td', { text: 'plaintext reference' }), h('td', { text: '' }),
     h('td', { text: L.fmtSigned(r.logit_plain, 3) }), h('td', { text: '' })));
   el.contribBody.replaceChildren(...body);
-  el.techNote.textContent = `模型分數 ＝ B ＋ Σ w·z，z ＝（x − μ）／σ；本區的數值只在本機畫面顯示。${state.techNotice || ''}`;
 }
 
 // The FPGA row of the custody panels follows the backend of the displayed (or selected) run.
 const CUSTODY_PL = {
-  pl: '公鑰；加密期間的明文多項式',
-  spec: '不適用：此次由 PL 位元精確軟體模型加密',
-  cpu: '不適用：此次由 ARM 加密',
+  pl: 'Public key; plaintext polynomials during encryption',
+  spec: 'Not used: this run was encrypted by the PL software model',
+  cpu: 'Not used: this run was encrypted on the ARM CPU',
 };
 
 function renderCustody(backend) {
@@ -983,14 +963,14 @@ function renderEvidence(run) {
   el.evRequest.textContent = v.request;
   el.evResponse.textContent = v.response;
   el.evCalls.textContent = v.deviceCalls;
-  el.evIrq.textContent = v.irq + (v.irqPassed === true ? '（相符）' : v.irqPassed === false ? '（不符）' : '');
+  el.evIrq.textContent = v.irq + (v.irqPassed === true ? ' (as expected)' : v.irqPassed === false ? ' (mismatch)' : '');
   el.evPlhz.textContent = v.plHz;
   el.evFrames.textContent = v.frames;
   el.evRun.textContent = run ? run.id : '—';
 }
 
 function runTime(run) {
-  if (run.firstSeq <= state.initialSeq || typeof run.arrival.first !== 'number') return '載入前';
+  if (run.firstSeq <= state.initialSeq || typeof run.arrival.first !== 'number') return 'earlier';
   return L.fmtClock(new Date(performance.timeOrigin + run.arrival.first));
 }
 
@@ -998,9 +978,8 @@ function renderHistory(current) {
   const runs = state.store.order.map((id) => state.store.runs.get(id)).filter(L.isFormRun).reverse().slice(0, HISTORY_MAX);
   const items = runs.map((run) => {
     const s = L.runSummary(run, state.form, state.local.get(run.id) || null);
-    const text = [runTime(run), s.preset || (s.known ? '自填' : '回答未知'), s.backend, s.outcome].join('・');
-    const button = h('button', { attrs: { type: 'button' } }, text,
-      s.request !== '—' ? h('span', { className: 'mono', text: `・req ${s.request}` }) : null);
+    const text = [runTime(run), s.preset ? `example ${s.preset}` : (s.known ? 'custom' : 'answers unknown'), s.backend, s.outcome].join(' · ');
+    const button = h('button', { attrs: { type: 'button' } }, text);
     button.setAttribute('aria-current', current && current.id === run.id ? 'true' : 'false');
     button.addEventListener('click', () => {
       state.follow = false;
@@ -1010,13 +989,14 @@ function renderHistory(current) {
     });
     return h('li', {}, button);
   });
+  if (!items.length) items.push(h('li', { className: 'empty', text: 'No runs yet.' }));
   el.historyList.replaceChildren(...items);
 }
 
 function renderControls(run, active) {
   const busy = !!state.pending || !!activeRun() || !!(state.status && state.status.busy && !state.store.lastSeq);
   el.submit.disabled = busy || !state.form;
-  el.submit.textContent = busy ? '推論進行中…' : '於本機加密並送出';
+  el.submit.textContent = busy ? 'Running…' : 'Encrypt and send';
   for (const input of el.backendOptions.querySelectorAll('input')) input.disabled = busy;
   const done = !!run && L.runFinished(run) && !run.refused && !active && !!(run.exited && run.exited.report);
   const times = done ? L.stageTimes(run, localMeasure(run)) : null;
@@ -1034,12 +1014,12 @@ function renderTimer(run, active) {
     clearInterval(state.timer);
     state.timer = null;
   }
-  if (!run) el.timer.textContent = '尚未開始';
-  else if (run.refused) el.timer.textContent = '本機拒絕';
+  if (!run) el.timer.textContent = 'Not started';
+  else if (run.refused) el.timer.textContent = 'Refused';
   else {
     const total = L.stageTimes(run).extra.gateway_total_ns;
     el.timer.textContent = typeof total === 'number'
-      ? `全程 ${L.fmtDuration(total)}（閘道${isRehearsal() ? '・PC 演練' : ''}）` : '已結束';
+      ? `Total ${L.fmtDuration(total)}${isRehearsal() ? ' (PC rehearsal)' : ''}` : 'Finished';
   }
 }
 
@@ -1049,7 +1029,7 @@ function updateTimer() {
   const mine = state.local.get(run.id);
   const startAt = mine ? mine.submitAt : run.arrival.first;
   if (typeof startAt !== 'number') return;
-  el.timer.textContent = `已經過 ${((performance.now() - startAt) / 1000).toFixed(1)} s`;
+  el.timer.textContent = `Elapsed ${((performance.now() - startAt) / 1000).toFixed(1)} s`;
 }
 
 function renderShotStage(ctx) {
@@ -1057,19 +1037,18 @@ function renderShotStage(ctx) {
   const d = ctx.defs[n - 1];
   const g = L.groupOfStage(n);
   const t = ctx.times[g.id];
-  el.ssNum.textContent = `第 ${n} 階段（共 ${L.STAGE_COUNT} 個階段）`;
+  el.ssNum.textContent = `Stage ${n} of ${L.STAGE_COUNT}`;
   el.ssTitle.textContent = d.title;
-  el.ssPlace.textContent = `位置：${d.place}・${d.where}`;
+  el.ssPlace.textContent = `Where: ${L.PLACES[d.place] || d.place} · ${d.where}`;
   el.ssBadges.replaceChildren(...d.badges.map(badge));
-  el.ssBytes.textContent = (d.bytesPrefix ? `${d.bytesPrefix} ` : '') + d.bytes + (d.bytesWire ? `（${d.bytesWire}）` : '');
+  el.ssBytes.textContent = (d.bytesPrefix ? `${d.bytesPrefix} ` : '') + d.bytes + (d.bytesWire ? ` (${d.bytesWire})` : '');
   el.ssBytesNote.textContent = d.bytesNote || '';
   const measured = t && typeof t.ns === 'number';
-  const src = L.sourceLabel(g.source, isRehearsal()) + (t && t.recorded ? '（紀錄）' : '') + (isRehearsal() ? '・PC 演練值' : '');
-  el.ssTime.textContent = `${measured ? L.fmtDuration(t.ns) : '—'}（${src}${g.stages.length > 1 ? `，${L.groupLabel(g)}` : ''}）`;
+  const src = L.sourceLabel(g.source, isRehearsal()) + (t && t.recorded ? ', recorded' : '') + (isRehearsal() ? ', PC rehearsal' : '');
+  el.ssTime.textContent = `${measured ? L.fmtDuration(t.ns) : '—'} (${src}${g.stages.length > 1 ? `; ${L.groupLabel(g)}` : ''})`;
   const live = liveText(n, ctx, true);
-  const fromKernel = live && kernelMarker(n, ctx.backend) && !/^(本機拒絕|停止)/.test(live);
-  // The source leads the marker ('板上核心計數：LOAD 中斷・啟動後 1.50 s'), so a detail in brackets never nests.
-  el.ssLive.textContent = live ? `${fromKernel ? `${L.sourceLabel('kernel', isRehearsal())}：` : ''}${live}` : '—';
+  const fromKernel = live && kernelMarker(n, ctx.backend) && !/^(refused|stopped)/.test(live);
+  el.ssLive.textContent = live ? `${fromKernel ? `${L.sourceLabel('kernel', isRehearsal())}: ` : ''}${live}` : '—';
   el.ssExplain.textContent = d.explain;
   el.ssStrip.replaceChildren(...ctx.defs.map((x) => {
     const li = h('li', { attrs: { title: x.title } }, h('b', { text: String(x.n) }), h('span', { text: x.short || x.title }));
@@ -1077,8 +1056,8 @@ function renderShotStage(ctx) {
     return li;
   }));
   const run = ctx.run;
-  el.ssRun.textContent = (run ? `執行 ${run.id}・${L.BACKEND_LABELS[ctx.backend] || ctx.backend}` : '尚無已完成的表單')
-    + (isDev() ? '・開發用合成資料，非實測' : '') + (isRehearsal() ? `・${L.REHEARSAL_LABEL}` : '');
+  el.ssRun.textContent = (run ? `Run ${run.id} · ${L.BACKEND_LABELS[ctx.backend] || ctx.backend}` : 'No finished form yet')
+    + (isDev() ? ' · synthetic development data' : '') + (isRehearsal() ? ` · ${L.REHEARSAL_LABEL}` : '');
 }
 
 // ---------------------------------------------------------------------------------------------------- replay
@@ -1088,14 +1067,10 @@ function startReplay(range) {
   const plan = L.replayPlan(L.stageTimes(run, localMeasure(run)), range);
   if (!plan) return;
   stopReplay();
-  state.replay = { plan, t0: performance.now(), run: run.id, timer: setInterval(tickReplay, REPLAY_TICK_MS) };
+  state.pickedStage = null;
+  state.replay = { plan, t0: performance.now(), run: run.id, line: plan.banner, timer: setInterval(tickReplay, REPLAY_TICK_MS) };
   el.replayStop.hidden = false;
   tickReplay();
-}
-
-function segmentLabel(seg) {
-  const s = seg.stages;
-  return s.length > 1 ? `第 ${s[0]}–${s[s.length - 1]} 階段` : `第 ${s[0]} 階段`;
 }
 
 function tickReplay() {
@@ -1112,15 +1087,8 @@ function tickReplay() {
     tr.classList.toggle('rp-off', !on.has(n) && !past.has(n));
   }
   const realNs = (Math.min(ms, r.plan.totalMs) / r.plan.factor) * 1e6;
-  const skipped = L.TIME_GROUPS.filter((g) => !r.plan.segments.some((s) => s.group === g.id)
-    && g.stages[0] >= L.REPLAY_RANGES[r.plan.range].first && g.stages[g.stages.length - 1] <= L.REPLAY_RANGES[r.plan.range].last);
-  // One line: the caption under the table names the replayed stages.
-  let text = `${r.plan.banner}：${L.fmtDuration(realNs)}／${L.fmtDuration(r.plan.realNs)}${r.plan.excludedText}`;
-  if (skipped.length) text += `（${skipped.map((g) => segmentLabel(g)).join('、')}未量測）`;
-  el.replayBanner.textContent = text;
-  el.replayBanner.hidden = false;
-  el.liveNote.hidden = true;
-  if (state.ctx) renderCaption(state.ctx);
+  r.line = `${r.plan.banner}: ${L.fmtDuration(realNs)} of ${L.fmtDuration(r.plan.realNs)}${r.plan.excludedText}`;
+  if (state.ctx) renderPanel(state.ctx);
   if (ms > r.plan.totalMs + REPLAY_HOLD_MS) stopReplay();
 }
 
@@ -1130,8 +1098,6 @@ function stopReplay() {
   clearInterval(r.timer);
   state.replay = null;
   for (const tr of state.rows) tr.classList.remove('rp-on', 'rp-off');
-  el.replayBanner.hidden = true;
-  el.liveNote.hidden = false;
   el.replayStop.hidden = true;
   scheduleRender();
 }
@@ -1142,6 +1108,7 @@ function applyShot() {
   root.classList.toggle('shot', !!state.shot.mode);
   root.classList.toggle('shot-stage-mode', state.shot.mode === 'stage');
   el.shotStage.hidden = state.shot.mode !== 'stage';
+  if (state.shot.mode === 'all') setStep(2);
   fitShot();
 }
 
@@ -1169,14 +1136,22 @@ function setShot(mode, stage) {
 }
 
 function onKey(event) {
-  if (event.target && event.target.closest && event.target.closest('input, select, textarea')) return;
-  if (event.key === 'S' && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if (event.target && event.target.closest && event.target.closest('input, select, textarea, summary')) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'S' && event.shiftKey) {
     setShot(state.shot.mode ? null : 'all');
     event.preventDefault();
     return;
   }
   if (!state.shot.mode) {
-    if (event.key === 'Escape' && state.pickedStage) {
+    // A presenter's clicker sends PageDown / PageUp; the arrow keys do the same.
+    if (event.key === 'PageDown' || event.key === 'ArrowRight') {
+      setStep(state.step < 4 ? state.step + 1 : 1);
+      event.preventDefault();
+    } else if (event.key === 'PageUp' || event.key === 'ArrowLeft') {
+      setStep(state.step - 1);
+      event.preventDefault();
+    } else if (event.key === 'Escape' && state.pickedStage) {
       state.pickedStage = null;
       scheduleRender();
     }
@@ -1194,7 +1169,10 @@ function onKey(event) {
 // ------------------------------------------------------------------------------------------------------ init
 function init() {
   applyShot();
-  el.liveNoteIcon.replaceChildren(icon('pulse', 'icon live-icon'));
+  renderSteps();
+  el.tabs.forEach((tab) => tab.addEventListener('click', () => setStep(tab.dataset.step)));
+  el.navPrev.addEventListener('click', () => setStep(state.step - 1));
+  el.navNext.addEventListener('click', () => setStep(state.step < 4 ? state.step + 1 : 1));
   el.form.addEventListener('submit', submitForm);
   el.form.addEventListener('input', onFormInput);
   el.form.addEventListener('change', (event) => {

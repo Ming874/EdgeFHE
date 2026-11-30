@@ -6,17 +6,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  answersText, applyEvent, BADGES, bmiFromMetric, checkForm, createStore, csvText, DEFAULT_SIZES, evidenceView,
-  failStage, fmtBytes, fmtDuration, fmtInt, fmtIrqDelta, fmtMHz, fmtPercent, fmtSci, fmtSigned, frameSizes, groupLabel,
-  groupOfStage, hexPrefix, isFormRun, joinMixed, keptMarker, keptText, latestFormRun, levelScale, levelView, liveMarks,
-  MODEL_NAME, NO_RETRY_LINE, parseBmiText, parseShot, presetFor, recordsText, REHEARSAL_LABEL, replayAt, replayPlan,
-  runFinished, runSummary, showsScale, sourceLabel, SOURCES, STAGE_COUNT, stageCaption, stageDefs, stageStates,
-  stageTimes, TIME_GROUPS, timeLabels, tlsRecords, tlsWireBytes, wipeText,
+  answersText, applyEvent, BADGES, bmiFromMetric, checkForm, createStore, csvText, DEFAULT_SIZES, errorText,
+  evidenceView, failStage, fieldText, fmtBytes, fmtDuration, fmtInt, fmtIrqDelta, fmtMHz, fmtPercent, fmtSci, fmtSigned,
+  frameSizes, groupLabel, groupOfStage, hexPrefix, isFormRun, joinMixed, keptMarker, keptText, latestFormRun, LEVEL_TEXT,
+  levelScale, levelView, liveMarks, MODEL_NAME, NO_RETRY_LINE, optionText, parseBmiText, parseShot, PHASES, PLACES,
+  presetFor, presetText, recordsText, REFUSAL_TEXT, refusalText, REHEARSAL_LABEL, replayAt, replayPlan, runFinished,
+  runSummary, showsScale, sourceLabel, SOURCES, STAGE_COUNT, stageCaption, stageDefs, stageStates, stageTimes,
+  TIME_GROUPS, timeLabels, tlsRecords, tlsWireBytes, valueText, wipeText,
 } from '../lib.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/run_M_pl.json', import.meta.url), 'utf8'));
 const form = JSON.parse(readFileSync(new URL('../../model/form_cdc.json', import.meta.url), 'utf8'));
 const libSource = readFileSync(new URL('../lib.mjs', import.meta.url), 'utf8');
+const HAN = /[㐀-鿿]/;
+const BARE_KEY = /\b(?:no|any|without) keys?\b/i;
 
 function loadRun(events = fixture.events) {
   const store = createStore();
@@ -35,6 +38,10 @@ const K_RESULT = {
 
 function withResult(data) {
   return fixture.events.map((e) => (e.type === 'result' ? { ...e, data: { ...e.data, ...data } } : e));
+}
+
+function allDefs(opts = {}) {
+  return ['pl', 'spec', 'cpu'].flatMap((backend) => stageDefs(backend, opts));
 }
 
 test('formatting helpers', () => {
@@ -56,7 +63,7 @@ test('formatting helpers', () => {
   assert.equal(fmtPercent(0.2149), '21.5%');
   assert.equal(fmtMHz(199999998), '199.999998 MHz');
   assert.equal(fmtMHz(0), '—');
-  assert.equal(fmtIrqDelta({ 62: 2, 61: 2 }), '+2／+2');
+  assert.equal(fmtIrqDelta({ 62: 2, 61: 2 }), '+2 / +2');
   assert.equal(fmtSigned(-0.5), '−0.500000');
   assert.equal(hexPrefix('8b07398844abb3c58789509402e53241b67c9b4d3df7a6e68df78ed9807fdfb7'), '8b07398844abb3c5');
   assert.equal(hexPrefix('not hex'), '—');
@@ -66,7 +73,7 @@ test('frame and TLS record sizes', () => {
   assert.deepEqual(tlsRecords(393472), [273, ...new Array(24).fill(16401)]);
   assert.equal(tlsWireBytes(393472), 394022);
   assert.equal(tlsWireBytes(98560), 98714);
-  assert.equal(recordsText(tlsRecords(98560)), '1 × 273 B＋6 × 16,401 B');
+  assert.equal(recordsText(tlsRecords(98560)), '1 × 273 B + 6 × 16,401 B');
   const m = fixture.events.find((e) => e.class === 'owner' && e.type === 'form.accepted');
   assert.equal(csvText(m.data.values, form), 'GenHlth,HighBP,BMI,Age\n3,1,31.2,9\n');
   assert.equal(csvText(m.data.values, form).length, 34);
@@ -161,12 +168,28 @@ test('every stage shows bytes and a measured time for the fixture', () => {
   }
   assert.equal(defs[2].bytes, 'CSV 34 B');
   assert.equal(defs[8].bytes, '393,472 B');
-  assert.equal(defs[8].bytesWire, '線上 394,022 B');
-  assert.equal(defs[10].bytesWire, '線上 98,714 B');
-  assert.equal(defs[12].bytes, '清除 3 個檔案');
-  assert.equal(groupLabel(TIME_GROUPS[2]), '第 4–5 階段合計');
+  assert.equal(defs[8].bytesWire, 'on the wire 394,022 B');
+  assert.equal(defs[10].bytesWire, 'on the wire 98,714 B');
+  assert.equal(defs[12].bytes, 'wipe 3 files');
+  assert.equal(groupLabel(TIME_GROUPS[2]), 'stages 4–5');
+  assert.equal(groupLabel(TIME_GROUPS[1]), 'stage 3');
   const noLocal = stageTimes(run);
   assert.equal(noLocal.submit.ns, null);
+});
+
+test('the four phases of the stage table cover stages 1-13 once, and never split a time group', () => {
+  const covered = PHASES.flatMap((p) => Array.from({ length: p.last - p.first + 1 }, (_, i) => p.first + i));
+  assert.deepEqual(covered, Array.from({ length: STAGE_COUNT }, (_, i) => i + 1));
+  for (const g of TIME_GROUPS) {
+    const phases = new Set(g.stages.map((n) => PHASES.find((p) => n >= p.first && n <= p.last).id));
+    assert.equal(phases.size, 1, g.id);
+  }
+  // The off-device phase is exactly the stages whose data cross the network or sit in the cloud.
+  const cloud = PHASES.find((p) => p.id === 'cloud');
+  for (const d of stageDefs('pl')) {
+    const off = d.n >= cloud.first && d.n <= cloud.last;
+    if (off) assert.ok(d.badges.every((b) => b === 'cipher' || b === 'tls'), `stage ${d.n}`);
+  }
 });
 
 test('backends change places and badges', () => {
@@ -178,22 +201,22 @@ test('backends change places and badges', () => {
   assert.equal(pl[3].place, 'ARM→PL');
   assert.equal(spec[7].place, 'ARM');
   assert.equal(spec[6].badges[0], 'plain');
-  assert.equal(cpu[7].title, '公鑰加密（ARM）');
-  assert.equal(cpu[12].bytes, '清除 2 個檔案');
-  assert.equal(pl[9].place, '雲端');
-  assert.equal(pl[9].title, '雲端加權加總（仿射運算）');
-  // Stage 4: the private key stays on the ARM; the 98,304 B are the public key, labelled as such.
+  assert.equal(cpu[7].title, 'Public-key encryption (ARM)');
+  assert.equal(cpu[12].bytes, 'wipe 2 files');
+  assert.equal(pl[9].place, 'Cloud');
+  assert.equal(pl[9].title, 'Cloud weighted sum (affine)');
+  // Stage 4: the secret key stays on the ARM; the 98,304 B are the public key, labelled as such.
   assert.deepEqual(pl[3].badges, ['key', 'pubkey']);
-  assert.equal(pl[3].bytesPrefix, '公鑰');
-  assert.equal(BADGES.pubkey.label, '公鑰・可公開');
-  assert.equal(BADGES.owner.label, '明文結果・僅擁有者');
+  assert.equal(pl[3].bytesPrefix, 'public key');
+  assert.equal(BADGES.pubkey.label, 'Public key');
+  assert.equal(BADGES.owner.label, 'Result (owner only)');
   // Stage 7: the polynomials stay on the board (ARM memory, DMA buffer, FPGA), not only inside the chip.
-  assert.ok(pl[6].explain.includes('KV260 板上（ARM 記憶體、DMA 緩衝區與 FPGA）'));
-  assert.ok(!pl[6].explain.includes('晶片內部'));
+  assert.ok(pl[6].explain.includes('only on the KV260 board (ARM memory, DMA buffers and the FPGA)'));
   for (const defs of [pl, spec, cpu]) {
     for (const d of defs) {
-      assert.ok(d.plain && d.plain.endsWith('。'), `plain text of stage ${d.n}`);
-      assert.ok(d.short && d.short.length <= 6, `short label of stage ${d.n}`);
+      assert.ok(d.plain && d.plain.endsWith('.'), `plain text of stage ${d.n}`);
+      assert.ok(d.short && d.short.length <= 10, `short label of stage ${d.n}`);
+      assert.ok(PLACES[d.place], `place of stage ${d.n}`);
     }
   }
   assert.ok(stageDefs('pl', { retainPrivate: true })[12].bytesNote.includes('tmpfs'));
@@ -201,94 +224,116 @@ test('backends change places and badges', () => {
 });
 
 test('the cloud holds no CKKS key: never a claim of no key at all', () => {
-  const texts = [];
-  for (const backend of ['pl', 'spec', 'cpu']) {
-    for (const d of stageDefs(backend)) texts.push(d.title, d.bytesNote, d.plain, d.explain);
+  for (const d of allDefs({ retainPrivate: true })) {
+    for (const t of [d.title, d.bytesNote, d.plain, d.explain]) assert.ok(!BARE_KEY.test(t), t);
   }
-  for (const t of texts) assert.ok(!/(?<!CKKS )任何金鑰|不持有任何金鑰|無任何金鑰/.test(t), t);
   const cloud = stageDefs('pl')[9];
-  assert.ok(cloud.plain.includes('雲端沒有任何 CKKS 金鑰，無法解密'));
-  assert.ok(cloud.explain.includes('沒有任何 CKKS 金鑰') && cloud.explain.includes('TLS 伺服器金鑰只保護傳輸'));
+  assert.ok(cloud.plain.includes('it holds no CKKS key and cannot decrypt'));
+  assert.ok(cloud.explain.includes('holds no CKKS key') && cloud.explain.includes('TLS server key only protects the transport'));
 });
 
 test('captions, answers and the wipe sentence', () => {
   const defs = stageDefs('pl');
-  assert.deepEqual(stageCaption(defs, [10]), { head: '第 10 階段・雲端加權加總（仿射運算）', text: defs[9].plain });
+  assert.deepEqual(stageCaption(defs, [10]), { head: 'Stage 10 · Cloud weighted sum (affine)', text: defs[9].plain });
   const group = stageCaption(defs, [9, 10, 11]);
-  assert.equal(group.head, '第 9–11 階段');
-  assert.equal(group.text, defs[8].plain + defs[9].plain + defs[10].plain);
+  assert.equal(group.head, 'Stages 9–11');
+  assert.equal(group.text, `${defs[8].plain} ${defs[9].plain} ${defs[10].plain}`);
   assert.equal(stageCaption(defs, []), null);
-  assert.equal(answersText({ GenHlth: 3, HighBP: 1, BMI: 31.2, Age: 9 }, form), '自評健康 好、高血壓 是、BMI 31.2、年齡 60–64 歲');
-  assert.equal(answersText({ GenHlth: 3, HighBP: 0, BMI: 82, Age: 7 }, form), '自評健康 好、高血壓 否、BMI 82.0、年齡 50–54 歲');
+  assert.equal(answersText({ GenHlth: 3, HighBP: 1, BMI: 31.2, Age: 9 }, form), 'Health: Good · High BP: Yes · BMI: 31.2 · Age: 60–64');
+  assert.equal(answersText({ GenHlth: 3, HighBP: 0, BMI: 82, Age: 7 }, form), 'Health: Good · High BP: No · BMI: 82.0 · Age: 50–54');
   assert.equal(answersText(null, form), '');
-  assert.equal(wipeText(false, true), '本機閘道已以零覆寫並刪除 in.csv 與 score.txt，並刪除呼叫許可。');
-  assert.ok(wipeText(true, true).includes('記憶體暫存區（tmpfs），直到公開揭露或重新開機為止'));
-  assert.equal(MODEL_NAME, 'CDC 糖尿病模型');
-  assert.ok(REHEARSAL_LABEL.startsWith('PC 演練（PL 位元精確軟體模型）'));
+  assert.equal(wipeText(false, true), 'The gateway overwrote with zeros and deleted in.csv and score.txt, and deleted the permit.');
+  assert.ok(wipeText(true, true).includes('(tmpfs) until public disclosure or reboot'));
+  assert.equal(MODEL_NAME, 'CDC diabetes model');
+  assert.ok(REHEARSAL_LABEL.startsWith('PC rehearsal (PL bit-exact software model)'));
+});
+
+test('the English copy covers every field, option, refusal code, preset and level of the form', () => {
+  const english = [];
+  for (const f of form.fields) {
+    const t = fieldText(f);
+    assert.ok(t.label && t.short && t.label !== f.name.toLowerCase(), f.name);
+    english.push(t.label, t.short);
+    for (const o of [...(f.options || []), ...(f.refused_options || [])]) {
+      const text = optionText(f, o);
+      assert.ok(text && text !== String(o.value), `${f.name} ${o.value}`);
+      english.push(text);
+    }
+  }
+  const age = form.fields.find((f) => f.name === 'Age');
+  assert.deepEqual(age.options.map((o) => optionText(age, o)).slice(0, 2), ['18–24', '25–29']);
+  assert.equal(optionText(age, age.options[age.options.length - 1]), '80 or older');
+  assert.equal(optionText(age, age.refused_options[0]), 'Under 18');
+  assert.equal(valueText(age, 9), '60–64');
+  assert.equal(valueText(form.fields.find((f) => f.name === 'BMI'), 22), '22.0');
+  for (const code of Object.keys(form.refusals)) {
+    assert.ok(REFUSAL_TEXT[code], code);
+    english.push(refusalText(code));
+  }
+  assert.equal(refusalText('NEW_CODE'), 'Input refused (NEW_CODE).');
+  for (const p of form.presets) {
+    const text = presetText(p);
+    assert.ok(text.endsWith('.'), p.id);
+    english.push(text);
+  }
+  for (const item of form.levels.items) {
+    assert.ok(LEVEL_TEXT[item.level], item.level);
+    english.push(LEVEL_TEXT[item.level]);
+  }
+  for (const code of ['TLS_DEADLINE', 'TLS_PEER_PIN', 'SOCKET_CONNECT_ERROR', 'WIRE_RESPONSE_BINDING', 'OWNER_CREATE',
+    'PL_DEVICE_BUSY', 'VERIFICATION_FAILED', 'SOMETHING_NEW']) {
+    english.push(errorText(code));
+  }
+  assert.equal(errorText('TLS_DEADLINE'), 'Communication with the cloud server timed out.');
+  assert.equal(errorText('SOMETHING_NEW'), 'The run did not complete.');
+  for (const t of english) assert.ok(!HAN.test(t), t);
 });
 
 test('PC rehearsal: measured figures are labelled as rehearsal values, never as board counts', () => {
   const board = timeLabels(false);
   const pc = timeLabels(true);
-  assert.equal(board.header, '實測時間');
-  assert.equal(board.fact, '實測時間');
-  assert.ok(board.legend.startsWith('此圖示標示板上核心計數的即時標記（每 25 ms 取樣'), board.legend);
-  assert.equal(pc.header, 'PC 演練時間');
-  assert.equal(pc.fact, 'PC 演練時間');
-  assert.ok(pc.legend.startsWith('此圖示標示演練容器核心計數的即時標記（PC 演練值，每 25 ms 取樣'), pc.legend);
-  for (const t of Object.values(pc)) assert.ok(!/板上|實測/.test(t), t);
-  assert.equal(sourceLabel('kernel'), '板上核心計數');
-  assert.equal(sourceLabel('kernel', true), '演練容器核心計數');
+  assert.equal(board.header, 'Time');
+  assert.equal(board.fact, 'Measured time');
+  assert.ok(board.legend.startsWith("Live markers from the board's kernel counters (sampled every 25 ms"), board.legend);
+  assert.equal(pc.header, 'PC rehearsal time');
+  assert.equal(pc.fact, 'PC rehearsal time');
+  assert.ok(pc.legend.startsWith("Live markers from the rehearsal container's kernel counters (PC rehearsal values, sampled every 25 ms"), pc.legend);
+  for (const t of Object.values(pc)) assert.ok(!/board|measured/i.test(t), t);
+  assert.equal(sourceLabel('kernel'), 'board kernel counters');
+  assert.equal(sourceLabel('kernel', true), 'rehearsal-container kernel counters');
   assert.equal(sourceLabel('client', true), 'client JSON');
-  assert.equal(sourceLabel('gateway', false), '閘道');
+  assert.equal(sourceLabel('gateway', false), 'gateway');
 });
 
-test('a kept private record names its host with mixed-script spacing', () => {
+test('a kept private record names its host', () => {
+  // joinMixed stays for the zh-TW fragments a fallback may show.
   assert.equal(joinMixed('保存於', 'KV260', '的記憶體'), '保存於 KV260 的記憶體');
-  assert.equal(joinMixed('保存於', '演練容器', '的記憶體'), '保存於演練容器的記憶體');
-  assert.equal(joinMixed('於', 'KV260', '（tmpfs）'), '於 KV260（tmpfs）');
   assert.equal(joinMixed('', 'KV260', ''), 'KV260');
-  assert.equal(keptMarker(false), '私有紀錄暫存於 KV260');
-  assert.equal(keptMarker(true), '私有紀錄暫存於演練容器');
-  assert.equal(keptText(false), '保存於 KV260 的記憶體暫存區（tmpfs），直到公開揭露或重新開機為止');
-  assert.equal(wipeText(true, true),
-    '暫存檔已以零覆寫並刪除；此次的私有紀錄（回答與分數）保存於 KV260 的記憶體暫存區（tmpfs），直到公開揭露或重新開機為止。');
-  assert.ok(wipeText(true, false, true).includes('保存於演練容器的記憶體暫存區'));
-  const unspaced = /[\u3400-\u9fff]KV260|KV260[\u3400-\u9fff]/;
-  for (const rehearsal of [false, true]) {
-    for (const noScore of [false, true]) {
-      for (const d of stageDefs('pl', { retainPrivate: true, rehearsal, noScore })) {
-        for (const t of [d.title, d.plain, d.bytesNote, d.explain]) assert.ok(!unspaced.test(t), t);
-      }
-    }
-  }
-  assert.ok(stageDefs('pl', { retainPrivate: true })[12].plain.includes('私有紀錄暫存於 KV260，直到揭露或重新開機'));
+  assert.equal(keptMarker(false), 'Private record kept on the KV260');
+  assert.equal(keptMarker(true), 'Private record kept on the rehearsal container');
+  assert.equal(keptText(false), 'kept in the memory of the KV260 (tmpfs) until public disclosure or reboot');
+  assert.equal(wipeText(true, true), 'Temporary files overwritten with zeros and deleted; this run\'s private record '
+    + '(answers and score) is kept in the memory of the KV260 (tmpfs) until public disclosure or reboot.');
+  assert.ok(wipeText(true, false, true).includes('the rehearsal container (tmpfs)'));
+  assert.ok(stageDefs('pl', { retainPrivate: true })[12].plain.includes('Private record kept on the KV260 until disclosure or reboot'));
 });
 
 test('stage 13 of a run without a score: files wiped, no level decided', () => {
   const stop = stageDefs('pl', { noScore: true })[12];
-  assert.equal(stop.plain, '本機閘道未取得分數，因此未分級，只以零覆寫並刪除暫存檔。');
-  assert.ok(stop.explain.startsWith('本機閘道未取得模型分數，因此不重算參考分數，也不決定風險等級'), stop.explain);
-  assert.ok(stop.explain.includes('並刪除呼叫許可'));
-  assert.ok(!/2 × 10⁻³|依等級邊界/.test(stop.explain + stop.plain));
+  assert.equal(stop.plain, 'The gateway got no score, so no level is assigned; it only wipes the temporary files.');
+  assert.ok(stop.explain.startsWith('The gateway got no model score, so it neither recomputes the reference score nor assigns a level'), stop.explain);
+  assert.ok(stop.explain.includes('and deletes the permit'));
+  assert.ok(!/2 × 10⁻³|level edges/.test(stop.explain + stop.plain));
   const normal = stageDefs('pl')[12];
-  assert.ok(normal.explain.includes('2 × 10⁻³') && normal.explain.includes('依等級邊界決定風險等級'));
-  assert.ok(stageDefs('cpu', { noScore: true })[12].explain.endsWith('只以零覆寫並刪除 CSV 與分數檔。'));
+  assert.ok(normal.explain.includes('2 × 10⁻³') && normal.explain.includes('assigns the risk level from the level edges'));
+  assert.ok(stageDefs('cpu', { noScore: true })[12].explain.endsWith('deletes the CSV and score files.'));
 });
 
-test('glossary: 紀錄 for the noun, 記錄 only as a verb', () => {
-  for (const backend of ['pl', 'spec', 'cpu']) {
-    for (const d of stageDefs(backend, { retainPrivate: true })) {
-      for (const t of [d.title, d.plain, d.bytesNote, d.explain]) {
-        assert.ok(!/記錄(?!於)/.test(t), t);
-        assert.ok(!/板子|開發板|操作者|加密程序|前 16 位/.test(t), t);
-      }
-    }
-  }
+test('TLS record counts in the upload and return stages', () => {
   const pl = stageDefs('pl');
-  assert.ok(pl[8].bytesNote.includes('TLS 紀錄 1 × 273 B＋24 × 16,401 B'));
-  assert.ok(pl[10].explain.includes('1 × 273 B＋6 × 16,401 B 的紀錄'));
-  assert.ok(pl[9].explain.includes('記錄於雲端電腦的 server.log'));
+  assert.ok(pl[8].bytesNote.includes('TLS records 1 × 273 B + 24 × 16,401 B'));
+  assert.ok(pl[10].explain.includes('records of 1 × 273 B + 6 × 16,401 B'));
+  assert.ok(pl[9].explain.includes('server.log of the cloud PC'));
 });
 
 test('replay plan uses one slow-down factor per range', () => {
@@ -296,16 +341,16 @@ test('replay plan uses one slow-down factor per range', () => {
   const times = stageTimes(run, { submitToCommitNs: fixture.ui.submit_to_commitment_ns });
   const all = replayPlan(times, 'all');
   assert.equal(all.factor, 10);
-  assert.equal(all.banner, '依本次實測時間重播（×1/10）');
+  assert.equal(all.banner, 'Replay at measured timing, slowed ×10');
   assert.equal(all.segments.length, 7);
   assert.ok(Math.abs(all.totalMs - (all.realNs * 10) / 1e6) < 1e-6);
   for (const s of all.segments) assert.ok(Math.abs(s.durMs - (s.realNs * all.factor) / 1e6) < 1e-9);
   // The full replay states the client's unitemized start-up and exit, which no stage owns.
-  assert.equal(all.excludedText, '（不含程式啟動與結束 217 ms）');
+  assert.equal(all.excludedText, ' (excluding client start-up and exit, 217 ms)');
   const detail = replayPlan(times, 'detail');
   assert.equal(detail.excludedText, '');
   assert.equal(detail.factor, 500);
-  assert.equal(detail.banner, '依本次實測時間重播（×1/500）');
+  assert.equal(detail.banner, 'Replay at measured timing, slowed ×500');
   assert.deepEqual(detail.segments.map((s) => s.group), ['prepare', 'roundtrip', 'decrypt']);
   assert.equal(replayAt(detail, 0).group, 'prepare');
   assert.equal(replayAt(detail, detail.totalMs + 1), null);
@@ -318,22 +363,24 @@ test('level card: level and observed rate of the test data', () => {
   const { run } = loadRun();
   const v = levelView(run, form);
   assert.equal(v.state, 'level');
-  assert.equal(v.name, '第 3 級');
-  assert.equal(v.label, '中高');
-  assert.equal(v.observed, '測試資料中，落在此等級者實際為糖尿病前期或糖尿病的比例：21.5%（6,906 筆中 1,484 筆）');
-  assert.equal(v.errorText, 'CKKS 與明文模型相差 2.4×10⁻⁶（容許 2×10⁻³）');
+  assert.equal(v.code, 'L3');
+  assert.equal(v.name, 'Level 3');
+  assert.equal(v.label, 'Moderate–high');
+  assert.equal(v.observed, 'Test-data share of this level with prediabetes or diabetes: 21.5% (1,484 of 6,906)');
+  assert.equal(v.errorText, 'CKKS result vs. plaintext model: |Δ| = 2.4×10⁻⁶ (tolerance 2×10⁻³)');
   assert.deepEqual(levelScale(form).map((i) => i.code), ['L1', 'L2', 'L3', 'L4']);
+  assert.deepEqual(levelScale(form).map((i) => i.label), ['Low', 'Low–moderate', 'Moderate–high', 'High']);
 });
 
 test('level card: boundary result of preset K shows no level', () => {
   const { run } = loadRun(withResult(K_RESULT));
   const v = levelView(run, form);
   assert.equal(v.state, 'boundary');
-  assert.equal(v.title, '介於 L2／L3，不判定');
+  assert.equal(v.title, 'Between L2 and L3');
   assert.deepEqual(v.boundary, [2, 3]);
-  assert.equal(v.explain, '模型分數與等級邊界的距離不超過 2×10⁻³，本系統不判定等級。');
+  assert.equal(v.explain, 'The score is within 2×10⁻³ of a level boundary, so no level is assigned.');
   assert.equal(v.level, undefined);
-  assert.equal(runSummary(run, form).outcome, '介於 L2／L3，不判定');
+  assert.equal(runSummary(run, form).outcome, 'Between L2 and L3, not graded');
 });
 
 test('level card: failed verification shows the message and no level', () => {
@@ -346,7 +393,7 @@ test('level card: failed verification shows the message and no level', () => {
   const { run } = loadRun(events);
   const v = levelView(run, form);
   assert.equal(v.state, 'unverified');
-  assert.equal(v.message, form.verification.failed_text);
+  assert.equal(v.message, 'The CKKS result differs from the plaintext reference beyond the tolerance, so no level is shown.');
   const states = stageStates(run);
   assert.equal(states[12], 'fail');
   assert.equal(states[11], 'done');
@@ -364,13 +411,13 @@ test('refused form: no process, no network, stages 3-13 skipped', () => {
   const v = levelView(run, form);
   assert.equal(v.state, 'refused');
   assert.equal(v.code, 'BMI_ABOVE_MAX');
-  assert.equal(v.note, form.refusal_note);
+  assert.equal(v.message, 'BMI above 81.0 is outside the model’s range.');
   assert.equal(showsScale(v.state), false);
   // A refused run carries no owner values and no backend: the history uses what this page sent.
   assert.equal(runSummary(run, form).preset, null);
   const j = form.presets.find((p) => p.id === 'J');
   const s = runSummary(run, form, { values: j.form, backend: 'pl' });
-  assert.deepEqual([s.preset, s.backend, s.outcome, s.known], ['J', 'FPGA（PL）', '本機拒絕（BMI_ABOVE_MAX）', true]);
+  assert.deepEqual([s.preset, s.backend, s.outcome, s.known], ['J', 'FPGA (PL)', 'refused (BMI_ABOVE_MAX)', true]);
 });
 
 test('a STOP code fails the stage it belongs to and skips the rest', () => {
@@ -404,10 +451,10 @@ test('a STOP code fails the stage it belongs to and skips the rest', () => {
   assert.equal(v.state, 'error');
   assert.equal(v.code, 'TLS_DEADLINE');
   assert.equal(v.stop, true);
-  // The gateway's message plus exactly one fixed line; no level scale.
-  assert.equal(v.message, '與雲端伺服器的通訊超過時限（30000 毫秒）。');
+  // The English message of the code family plus exactly one fixed line; no level scale.
+  assert.equal(v.message, 'Communication with the cloud server timed out.');
   assert.equal(v.line, NO_RETRY_LINE);
-  assert.equal(NO_RETRY_LINE, '本系統不會自動重試，也不會中斷加密程式。');
+  assert.equal(NO_RETRY_LINE, 'The system never retries automatically and never interrupts the encryption client.');
   assert.equal(showsScale(v.state), false);
   assert.equal(showsScale('level') && showsScale('boundary') && showsScale('running'), true);
   // The gateway still wipes the files after a STOP: stage 13 is done, stages 10-12 stay skipped.
@@ -427,10 +474,10 @@ test('evidence strip values', () => {
   assert.equal(ev.request, result.request_sha256.slice(0, 16));
   assert.equal(ev.response, result.response_payload_sha256.slice(0, 16));
   assert.equal(ev.deviceCalls, '2');
-  assert.equal(ev.irq, '+2／+2');
+  assert.equal(ev.irq, '+2 / +2');
   assert.equal(ev.irqPassed, true);
   assert.equal(ev.plHz, '199.999998 MHz');
-  assert.equal(ev.frames, '393,472 B／98,560 B');
+  assert.equal(ev.frames, '393,472 B / 98,560 B');
   assert.ok(ev.complete);
   assert.equal(evidenceView(null).request, '—');
   const running = loadRun(fixture.events.filter((e) => e.seq <= 12)).run;
@@ -455,7 +502,7 @@ test('form checks mirror the gateway rules for every preset', () => {
   assert.equal(checkForm({ ...m, GenHlth: 6 }, form).code, 'GENHLTH_VALUE');
   assert.equal(checkForm({ ...m, HighBP: 2 }, form).code, 'HIGHBP_VALUE');
   assert.equal(checkForm({ GenHlth: 3 }, form).code, 'FORM_FIELDS');
-  assert.equal(checkForm({ ...m, Age: 0 }, form).message, form.refusals.AGE_UNDER_18);
+  assert.equal(checkForm({ ...m, Age: 0 }, form).message, 'The model covers adults aged 18 or older only.');
   assert.equal(parseBmiText(' 31.2 '), 31.2);
   assert.equal(parseBmiText('82'), 82);
   assert.equal(parseBmiText(''), '');
@@ -483,28 +530,26 @@ test('history summary of a run', () => {
   const { run } = loadRun();
   const s = runSummary(run, form);
   assert.equal(s.preset, 'M');
-  assert.equal(s.backend, 'FPGA（PL）');
-  assert.equal(s.outcome, '第 3 級（中高）');
+  assert.equal(s.backend, 'FPGA (PL)');
+  assert.equal(s.outcome, 'Level 3 (Moderate–high)');
   assert.match(s.request, /^[0-9a-f]{12}$/);
 });
 
-test('copy rules: a level, never a probability; no version labels', () => {
+test('copy rules: English only, a level, never a probability; no version labels', () => {
   const texts = [];
-  for (const backend of ['pl', 'spec', 'cpu']) {
-    for (const d of stageDefs(backend)) texts.push(d.title, d.place, d.where, d.bytes, d.bytesNote, d.explain);
-  }
+  for (const d of allDefs()) texts.push(d.title, d.place, d.where, d.bytes, d.bytesNote, d.explain);
   for (const b of Object.values(BADGES)) texts.push(b.label);
-  texts.push(...Object.values(SOURCES));
+  texts.push(...Object.values(SOURCES), ...Object.values(PLACES), ...PHASES.map((p) => p.title));
   const { run } = loadRun();
   texts.push(...Object.values(levelView(run, form)).filter((v) => typeof v === 'string'));
-  for (const backend of ['pl', 'spec', 'cpu']) {
-    for (const d of stageDefs(backend, { retainPrivate: true })) texts.push(d.plain, d.short, d.bytesNote, d.explain);
-  }
+  for (const d of allDefs({ retainPrivate: true })) texts.push(d.plain, d.short, d.bytesNote, d.explain);
+  for (const d of allDefs({ retainPrivate: true, rehearsal: true, noScore: true })) texts.push(d.plain, d.explain);
   texts.push(NO_RETRY_LINE, REHEARSAL_LABEL, MODEL_NAME, wipeText(true, true), wipeText(false, false));
   for (const t of texts) {
-    assert.ok(!/機率|V8b|rev ?5|這一版|前一版|上一版|板子/i.test(t), t);
+    assert.ok(!/probabilit|V8b|rev ?5|\bversion\b/i.test(t), t);
+    assert.ok(!HAN.test(t), t);
   }
-  assert.ok(!/機率|p_balanced/.test(libSource));
+  assert.ok(!/probabilit|p_balanced/i.test(libSource));
   // The observed rate is labelled in the form copy as a statistic of the test data, not the respondent's own.
   const note = form.levels.observed_note;
   assert.ok(note.includes('測試資料的群體統計') && note.includes('非填答者'), note);
