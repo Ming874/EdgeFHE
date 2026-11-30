@@ -529,7 +529,7 @@ print(f"筆數 {n}｜平均電壓 {avg(1):.4f} V｜平均電流 {avg(2):.2f} mA�
   <tr><td>OpenFHE 4 執行緒</td><td>195,710</td><td>10.348 W</td><td>18,913 ± 45</td><td>100%</td></tr>
   <tr><td>OpenFHE 單執行緒</td><td>49,955</td><td>9.221 W</td><td>5,417 ± 19</td><td>25%</td></tr>
 </table>
-<p>V8b 為 OpenFHE 4 執行緒的 9.54 倍（95% 信賴區間 9.50–9.57）。這個倍數只適用於加密這一步。圖表與報告由 <code>energy_probe/kv260/</code> 的 <code>analyze_compare.py</code>、<code>make_figs.py</code>、<code>make_report.py</code> 產生。</p>
+<p>V8b 為 OpenFHE 4 執行緒的 9.54 倍；同日另一個 3 輪場次為 9.44 倍（10 輪場次中途有一次約 56 mW 的整板功率階躍落在 OpenFHE 4 執行緒各輪，扣除後兩場次只差約 0.45%），因此引用時寫「約 9.4–9.5 倍」，不以單一場次的信賴區間（9.50–9.57）代表可重現的範圍。這個倍數只適用於加密這一步，對照組為預設建置的 OpenFHE。圖表與報告由 <code>energy_probe/kv260/</code> 的 <code>analyze_compare.py</code>、<code>make_figs.py</code>、<code>make_report.py</code> 產生。</p>
 
 <h2>5　校正</h2>
 <p>校正的目的：讓探針的讀值與一台<b>更準的參考儀器</b>一致，並留下紀錄，證明探針的數字可信。</p>

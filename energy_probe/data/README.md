@@ -4,7 +4,7 @@
 
 | 資料 | 內容 | 產生工具 |
 |---|---|---|
-| `v8b_vs_openfhe_10x_20261123_185907/` | **正式引用**：V8b 與 OpenFHE（單執行緒、4 執行緒）各 10 輪、每輪 30 秒，只計加密；V8b 每焦耳筆數為 OpenFHE 4 執行緒的 9.54 倍。含 `report.html`／`report.pdf` 與 `figures/` | `enc_compare_v8b_ofhe.py`、`analyze_compare.py`、`make_figs.py`、`make_report.py` |
+| `v8b_vs_openfhe_10x_20261123_185907/` | **正式引用**：V8b 與 OpenFHE（單執行緒、4 執行緒）各 10 輪、每輪 30 秒，只計加密；V8b 每焦耳筆數為 OpenFHE 4 執行緒的 9.54 倍（同日 3 輪場次為 9.44 倍；本場次中途約 56 mW 的整板功率階躍落在 OpenFHE 4 執行緒各輪，扣除後兩場次只差約 0.45%。引用時寫「約 9.4–9.5 倍」；report.html 中的單一場次信賴區間不代表可重現的區間）。含 `report.html`／`report.pdf` 與 `figures/` | `enc_compare_v8b_ofhe.py`、`analyze_compare.py`、`make_figs.py`、`make_report.py` |
 | `partition_20261123_212949/` | **正式引用**：軟硬體切分。ARM 逐模組實測、PL 整段加密實測、共同執行與全部在 ARM 的整體實測 | [../kv260/partition/](../kv260/partition/README.md) |
 | `v8b_vs_openfhe_20261123_184118/` | 同日稍早的 3 輪量測，用來檢查重複性（與 10 輪平均相差不到 1%） | 同第一列 |
 | `enc_compare_20261123_143305/` | V8b rev5 與 edgefhe2 的每焦耳筆數比較，各 3 輪（未接乙太網路） | `enc_compare.py` |

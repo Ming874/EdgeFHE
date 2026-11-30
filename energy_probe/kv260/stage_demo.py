@@ -163,8 +163,7 @@ except RuntimeError as e:
     raise SystemExit("KV260 登入失敗：" + str(e).replace(pw, "***"))
 
 def sudo():
-    rc, out = kv.run(f"echo '{pw}' | sudo -S -v 2>/dev/null; sudo -n true && echo SUDO_OK", 20, secret=pw)
-    return "SUDO_OK" in out
+    return kv.sudo_refresh(pw)          # shell-quoted password, confirmed with sudo -n (kv_console.py)
 
 def must(cmd, marker, timeout):
     if not sudo(): raise RuntimeError("sudo 驗證失敗")
