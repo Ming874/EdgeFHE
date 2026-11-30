@@ -766,9 +766,11 @@ def http_checks(ch, console):
     try:
         st, hd, body = req("GET", "/")
         ch.ok(st == 200 and hd.get("content-security-policy") == ec.CSP and hd.get("x-content-type-options") ==
-              "nosniff" and hd.get("cache-control") == "no-store" and "雲端證據主控台" in body.decode("utf-8"),
-              "GET / with CSP, nosniff and no-store (%s)" % st)
-        ch.ok(b"http://" not in body and b"https://" not in body, "the page loads no external resource")
+              "nosniff" and hd.get("cache-control") == "no-store" and hd.get("content-type", "").startswith("text/plain")
+              and "127.0.0.1:8790" in body.decode("utf-8"),
+              "GET / points to the demo page, with CSP, nosniff and no-store (%s)" % st)
+        page = open(os.path.join(ec.DEMO, "flow", "index.html"), "rb").read()
+        ch.ok(b"http://" not in page and b"https://" not in page, "the demo page loads no external resource")
         st, hd, _b = req("GET", "/console.js")
         ch.ok(st == 200 and hd.get("content-type", "").startswith("text/javascript"), "GET /console.js")
         st, hd, _b = req("GET", "/console.css")

@@ -112,6 +112,8 @@ def timeline(ax, z):
                 transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=z["small"], color=INK2)
     span, count = {}, {}
     for r in log["runs"]:
+        if "parsed" not in r or r.get("warmup"):          # a failed run or a warm-up is not a measured run
+            continue
         v = r["version"]; a = r["t_begin"] - t0; b = a + float(r["parsed"]["seconds"])
         ax.axvspan(a, b, color=COL[v], alpha=0.16, lw=0, zorder=1)
         s0, s1 = span.get(v, (a, b)); span[v] = (min(s0, a), max(s1, b)); count[v] = count.get(v, 0) + 1
@@ -199,23 +201,29 @@ yv = []
 for i, v in enumerate(ORDER):
     for j, r in enumerate(by[v]):
         diff = (r["esp_rpj"] / r["rpj_gross"] - 1) * 100
+        if diff != diff:                                   # no probe result for this run (NaN): nothing to compare
+            continue
         n = len(by[v]); step = min(0.18, 0.6 / max(n - 1, 1))
         yi = len(ORDER) - 1 - i + (j - (n - 1) / 2) * step
         ax.scatter([diff], [yi], s=40, color=COL[v], edgecolor=SURF, linewidth=1.5, zorder=3)
         yv.append(diff)
-ax.axvline(0, color=INK2, lw=1)
-for xv in (-0.5, 0.5):
-    ax.axvline(xv, color=IDLE, lw=1.2, zorder=1)
-ax.text(0.5, 1.0, " ±0.5%", transform=ax.get_xaxis_transform(), color=INK2, fontsize=9.5, va="bottom")
-ax.set_yticks(range(len(ORDER))[::-1]); ax.set_yticklabels([NAME[v] for v in ORDER], color=INK)
-lim = max(1.0, max(abs(x) for x in yv) * 1.4); ax.set_xlim(-lim, lim)
-ax.set_xlabel("探針螢幕算出的每焦耳筆數相對於電腦分析的差異（%）")
-worst = max(abs(x) for x in yv)
-bound = next((b for b in (0.5, 1, 2, 5) if worst < b), round(worst + 0.5))
-ax.set_title(f"圖 7　探針螢幕與電腦分析的一致性：每一輪皆在 ±{bound:g}% 以內（最大 {worst:.2f}%）", loc="left", color=INK, pad=16)
-ax.xaxis.grid(True, color=GRID, linewidth=0.8, zorder=0); ax.set_axisbelow(True)
-ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
-save(fig, "fig7_probe_vs_pc.png")
+if not yv:                                                 # the probe returned no result at all: say so, no figure
+    print("fig7 skipped: no probe-screen result to compare")
+    plt.close(fig)
+else:
+    ax.axvline(0, color=INK2, lw=1)
+    for xv in (-0.5, 0.5):
+        ax.axvline(xv, color=IDLE, lw=1.2, zorder=1)
+    ax.text(0.5, 1.0, " ±0.5%", transform=ax.get_xaxis_transform(), color=INK2, fontsize=9.5, va="bottom")
+    ax.set_yticks(range(len(ORDER))[::-1]); ax.set_yticklabels([NAME[v] for v in ORDER], color=INK)
+    lim = max(1.0, max(abs(x) for x in yv) * 1.4); ax.set_xlim(-lim, lim)
+    ax.set_xlabel("探針螢幕算出的每焦耳筆數相對於電腦分析的差異（%）")
+    worst = max(abs(x) for x in yv)
+    bound = next((b for b in (0.5, 1, 2, 5) if worst < b), round(worst + 0.5))
+    ax.set_title(f"圖 7　探針螢幕與電腦分析的一致性：每一輪皆在 ±{bound:g}% 以內（最大 {worst:.2f}%）", loc="left", color=INK, pad=16)
+    ax.xaxis.grid(True, color=GRID, linewidth=0.8, zorder=0); ax.set_axisbelow(True)
+    ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
+    save(fig, "fig7_probe_vs_pc.png")
 
 # ---- slide versions of fig 1, 2 and 4 (no number, no title; drawn at the slot size) ----
 with plt.rc_context({"font.size": DECK["base"]}):
@@ -243,5 +251,6 @@ with open(os.path.join(out, "summary_table.csv"), "w", newline="", encoding="utf
     for v in ORDER:
         w.writerow([NAME[v], len(by[v]), round(mean(v, "rec_s")), round(mean(v, "P_run"), 3), round(mean(v, "P_idle"), 3),
                     round(mean(v, "rpj_gross")), round(sd(v, "rpj_gross")), round(mean(v, "rpj_net")),
-                    round(mean(v, "cpu") * 100, 1), round(mean(v, "esp_rpj"))])
+                    round(mean(v, "cpu") * 100, 1),
+                    round(mean(v, "esp_rpj")) if mean(v, "esp_rpj") == mean(v, "esp_rpj") else ""])
 print("saved", os.path.join(out, "summary_table.csv"))

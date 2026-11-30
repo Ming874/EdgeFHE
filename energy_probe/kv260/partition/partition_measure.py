@@ -46,7 +46,7 @@ if not alive(2.0):
     if not alive(5.0): raise SystemExit("STOP probe on COM5 sends no data")
 probe.reset_input_buffer(); threading.Thread(target=logger, daemon=True).start(); time.sleep(1)
 kv = KV("COM6"); kv.login("ubuntu", pw)
-def sudo(): kv.run(f"echo '{pw}' | sudo -S -v 2>/dev/null; true", 20, secret=pw)   # secret: masked in any error text
+def sudo(): kv.sudo_refresh(pw)     # shell-quoted password, masked in any error text (kv_console.py)
 def must(cmd, marker, timeout):
     sudo(); rc, out = kv.run(cmd, timeout); ok = marker in out
     log["events"].append({"t": time.time(), "cmd": cmd, "ok": ok, "tail": out[-600:]})

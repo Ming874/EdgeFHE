@@ -18,10 +18,11 @@
 |---|---|
 | TCP 18443 | KV260 → 雲端電腦（Docker 轉送到容器內未經修改的 `efnet_server`） |
 | 127.0.0.1:8080 | KV260 上的閘道：擁有者畫面與 `/api/v1` |
-| 127.0.0.1:8765 | 雲端電腦上的證據主控台（雲端畫面） |
+| 127.0.0.1:8765 | 雲端電腦上的證據主控台：擷取、解碼、雲端伺服器、能耗探針與封存（只提供 `/api/v1`，沒有自己的畫面） |
+| 127.0.0.1:8790 | 雲端電腦上的展示畫面（[flow/flow_server.py](flow/flow_server.py)）：資料流向動畫與雲端證據圖表，資料轉送自 8765 |
 | 127.0.0.1:8780 | 擁有者筆電上的序列橋接（備援） |
 | COM5 | 能耗探針，只由雲端電腦的證據主控台開啟（開啟前將 DTR 與 RTS 設為 False） |
-| COM6 | KV260 主控台：供設定步驟使用，或於備援時接到擁有者筆電；證據場次期間，雲端電腦不使用此埠 |
+| COM6 | KV260 主控台：供設定步驟使用，或於備援時接到擁有者筆電；擁有者畫面在 KV260 桌面上時，8790 的展示畫面以此埠讀取閘道的公開事件（第 8.1 節） |
 
 每筆表單在擁有者畫面上分為 13 個階段。下表的階段名稱與擁有者畫面在 pl 後端時的名稱相同（cpu 與 spec 後端的第 3、4、8 階段名稱略有不同）；資料量為協定的規格值，擁有者畫面上的即時標記才是板上的實測值：
 
@@ -78,7 +79,7 @@
 | [model/](model/) | CDC 4 特徵邏輯迴歸的模型檔（SHA-256 以 `63cee36f` 開頭，即傳輸時的 model_id）、目錄行、疊加預期值與表單定義 | `convert_cdc_to_v8b.py` |
 | [overlay/](overlay/) | 在 repository 之外建立疊加樹：`v8b_rev5/` 加上一行 CDC 目錄項與模型檔，以 `staged_tree_id` 識別 | `make_overlay.py` |
 | [edge/](edge/) | KV260 閘道（以 root 執行）：表單驗證、加鹽承諾、呼叫許可、加密程式、清除、公開紀錄與 HTTP API | `edgefhe_gateway.py` |
-| [ui/](ui/) | 擁有者畫面：表單、13 個階段、結果、證據列、「誰持有什麼」 | `dev_server.py`（開發用） |
+| [ui/](ui/) | 擁有者畫面（英文、論文樣式）：四個步驟分頁 1 Input、2 Encryption（13 個階段）、3 Result、4 Evidence（雲端看得到／看不到、誰持有什麼、公開指紋） | `dev_server.py`（開發用） |
 | [owner/](owner/) | 擁有者筆電的序列橋接與板上的序列中繼（備援） | `owner_bridge.py` |
 | [pc/](pc/) | 經主控台傳送檔案、CSR 往返簽發、封存後取回板上的公開紀錄 | `board_files.py` |
 | [pki/](pki/) | 示範 PKI：ECDSA P-256、DNS SAN `edgefhe-cloud` 與 `edgefhe-kv260`、有效期間 2020-01-01 至 2027-12-31 | `make_demo_pki.sh` |
@@ -255,12 +256,12 @@ $env:KV_PW = (New-Object System.Management.Automation.PSCredential 'kv', (Read-H
 unset HISTFILE
 dpkg -s libssl-dev cmake g++-11 python3 >/dev/null && echo DEPS_OK
 test -f ~/.local/openfhe-v1.5.1/lib/OpenFHE/OpenFHEConfig.cmake && echo OPENFHE_OK
-systemctl get-default; command -v firefox chromium chromium-browser; fc-list :lang=zh-tw | head -n 1
+systemctl get-default; command -v firefox chromium chromium-browser; fc-list :lang=en | head -n 1
 grep -i dma /proc/interrupts
 ```
 
 - 未出現 `DEPS_OK` 時，操作人員應在離開實驗室網路之前執行 `sudo apt-get install -y libssl-dev`；未出現 `OPENFHE_OK` 時，操作人員應依 [DEPENDENCIES_zh-TW.md](../v8b_rev5/docs/DEPENDENCIES_zh-TW.md) 安裝 OpenFHE 1.5.1。
-- KV260 桌面模式需要圖形登入、瀏覽器與繁體中文字型；任一項不具備時，擁有者畫面改用擁有者筆電（第 7.11 節）。
+- KV260 桌面模式需要圖形登入與瀏覽器（擁有者畫面為英文，不需要中文字型；襯線字型依序使用 Cambria、Liberation Serif 或 DejaVu Serif）；任一項不具備時，擁有者畫面改用擁有者筆電（第 7.11 節）。
 - 閘道預期 `/proc/interrupts` 中恰有兩條名稱含 `xilinx-dma-controller` 的中斷線；操作人員應記錄實際的名稱與編號。
 
 ### 7.2 取得程式碼
@@ -410,7 +411,7 @@ sudo python3 -I -B /opt/edgefhe-demo/edge/edgefhe_gateway.py gates --config /etc
 
   開啟之後，閘道把每筆送出之表單的鹽值、答案、標準化值與分數保存在 `/run/edgefhe-demo/private`（tmpfs；目錄 0700、檔案 0600，只有 root 可讀），直到 `disclose` 取走該筆紀錄或 KV260 重新開機為止；擁有者畫面的第 13 階段會說明私有紀錄仍保存在 KV260 的 tmpfs，`GET /api/v1/status` 的 `retain_private` 欄位也會顯示 `true`。證據場次的揭露與取回（第 9 節）完成後，操作人員依第 12 節刪除私有紀錄與揭露檔，並把此值改回 `false`。
 - 其他場次（演練、解說或故障演練）：維持預設的 `false`，不保存任何私有紀錄。
-- 不論 `retain_private` 的值為何，閘道都在記憶體中保存本次服務期間的事件（最多 20,000 筆，含答案、分數與等級等擁有者事件），擁有者畫面的「執行紀錄」因此可再次開啟先前表單的答案與等級；這些事件不寫入任何檔案，服務停止後即消失。不希望下一位填答者看到先前的表單時，操作人員應在沒有表單執行時停止服務，再依本節重新啟動。是否改為在清除暫存檔之後移除該筆表單的擁有者事件，尚待團隊決定（第 15 節）。
+- 不論 `retain_private` 的值為何，閘道都在記憶體中保存本次服務期間的事件（最多 20,000 筆，含答案、分數與等級等擁有者事件），擁有者畫面第 3 步的「Run history」因此可再次開啟先前表單的答案與等級；這些事件不寫入任何檔案，服務停止後即消失。不希望下一位填答者看到先前的表單時，操作人員應在沒有表單執行時停止服務，再依本節重新啟動。是否改為在清除暫存檔之後移除該筆表單的擁有者事件，尚待團隊決定（第 15 節）。
 
 啟動服務（板上）：
 
@@ -456,7 +457,17 @@ python -B demo\console\evidence_console.py --config C:\EdgeFHE_demo\console.json
 ```
 
 - 每個證據場次開始之前，操作人員應以第 6.3.1 節的唯讀檢查確認輸出為 `ACL_PRIVATE_OK`；證據主控台只限制 `pki_dir` 與本次的場次資料夾，不處理 `C:\EdgeFHE_evidence` 內的其他資料夾與 CA 私鑰。
-- 啟動標記依序為：`EVIDENCE_PKI_PRIVATE`、`EVIDENCE_RUN_PRIVATE`（PKI 目錄與場次資料夾已限制為只允許目前使用者與 SYSTEM 存取，第 6.3.1 節）、`EVIDENCE_RUN_DIR`、`EVIDENCE_CAPTURE_STARTED`（dumpcap 最先啟動）、`EVIDENCE_PINS_WRITTEN`、`EVIDENCE_SERVER_STARTED`、`WARNING_DEMO_TLS_KEYLOG_ENABLED …`、`CPP_E2E_SERVER_READY port=18443 source=server.log`、`EVIDENCE_LIVE_FEED_STARTED`、`EVIDENCE_PROBE_STARTED`（或 `EVIDENCE_PROBE_OFF`），最後為 `EVIDENCE_CONSOLE_READY http://127.0.0.1:8765`。雲端操作人員隨後在雲端電腦的瀏覽器開啟 `http://127.0.0.1:8765/`。
+- 啟動標記依序為：`EVIDENCE_PKI_PRIVATE`、`EVIDENCE_RUN_PRIVATE`（PKI 目錄與場次資料夾已限制為只允許目前使用者與 SYSTEM 存取，第 6.3.1 節）、`EVIDENCE_RUN_DIR`、`EVIDENCE_CAPTURE_STARTED`（dumpcap 最先啟動）、`EVIDENCE_PINS_WRITTEN`、`EVIDENCE_SERVER_STARTED`、`WARNING_DEMO_TLS_KEYLOG_ENABLED …`、`CPP_E2E_SERVER_READY port=18443 source=server.log`、`EVIDENCE_LIVE_FEED_STARTED`、`EVIDENCE_PROBE_STARTED`（或 `EVIDENCE_PROBE_OFF`），最後為 `EVIDENCE_CONSOLE_READY http://127.0.0.1:8765`。8765 沒有自己的畫面；雲端操作人員接著依下方步驟啟動展示畫面，並在雲端電腦的瀏覽器開啟 `http://127.0.0.1:8790/`。
+- 展示畫面在另一個 PowerShell 視窗啟動。擁有者畫面在 KV260 桌面上時，加上 `--board-journal COM6`：展示畫面登入 KV260 主控台，從 journald 讀取閘道寫出的公開事件（只有 `class` 為 `public` 的事件，不含答案、分數與等級）。KV260 密碼只放在這個視窗的環境變數，不寫入任何檔案：
+
+  ```powershell
+  $s = Read-Host 'KV260 密碼' -AsSecureString          # 輸入時不顯示
+  $env:KV_PW = [Net.NetworkCredential]::new('', $s).Password
+  python -B demo\flow\flow_server.py --board-journal COM6
+  ```
+
+  啟動標記為 `FLOW_VIEW_READY http://127.0.0.1:8790/` 與 `FLOW_JOURNAL_RELAY_UP port=COM6`。畫面為英文、論文樣式（白底黑字），分為六個分頁，每頁回答一個問題，給沒有背景的觀眾看：1 Overview（誰看得到什麼、同態加密的比喻、名詞、即時結果）、2 Data flow（資料流向動畫，每一步至少 2.6 秒）、3 On the network（兩層鎖、攔截者看到的封包、拆開 TLS 之後仍是密文）、4 In the cloud、5 Why hardware（FPGA 與 OpenFHE 的每焦耳筆數、裝置即時用電）、6 Proof（三方指紋、自動檢查、封存與驗證）。數字鍵 1–6 切換分頁；新問卷開始時，畫面自動切到「Data flow」（可關閉）。封存與驗證按鈕經 8790 轉送到 8765，並套用與 8765 相同的 Host、Origin 與標頭檢查。加上 `?demo=1` 時，動畫改用模擬資料，不需要 KV260。
+- 展示畫面執行期間 COM6 由它占用。結束展示畫面之後，KV260 主控台的前景仍是 `journalctl -f`；使用 COM6 進行其他步驟（例如第 9 節取回板端公開紀錄）之前，先送出 Ctrl+C 結束它。展示畫面從不中斷加密程式，也不送出其他指令。
 - 擁有者操作人員必須等 `CPP_E2E_SERVER_READY` 出現後才送出第一筆表單。伺服器就緒之前抵達的 SYN 會在擷取檔中留下被拒絕、沒有 TLS 交握的連線：驗證程式因此判定 G1 與 G2 失敗，並把 G7 列為 `BLOCKED`，整個證據資料夾無法得到 `EFHE_EVIDENCE_PASS`（封存程式輸出 `EFHE_EVIDENCE_FAIL verdict=FAIL:G1,G2`）。驗證程式刻意不排除這類連線，因此發生時，操作人員應照常封存並保留該資料夾，再以新的證據資料夾（新的 `$RUN`）重新啟動證據主控台，並重新送出全部表單。
 - 證據主控台以 `efhe-cloud` 為名啟動雲端容器（`-p 18443:18443`），不會接管已在執行的同名容器，也從不操作 KV260。
 - 每個連線依序出現 `EVIDENCE_SESSION_OPEN`、`EVIDENCE_SESSION_CLOSED`、`EVIDENCE_SESSION_DECODED`（或 `EVIDENCE_SESSION_DECODE_DEFERRED`，畫面顯示「封存後解碼」）與 `EVIDENCE_SERVER_RESPONSE`。
@@ -667,7 +678,7 @@ python -B v8b_rev5\tools\verify_repo.py      # REPO_VERIFY_PASS 281 []
 | 示範 PKI：`EDGEFHE_DEMO_PKI_REFUSED <CODE>`（結束狀態 2）、`EDGEFHE_DEMO_PKI_FAILED <STEP>`（結束狀態 1） | `OUT_EXISTS`：改用新的輸出目錄；`OUT_IN_GIT_WORK_TREE`：輸出目錄不得位於 git 工作樹內；`CLIENT_ALREADY_SIGNED`：本 PKI 已簽發過板端憑證（見第 7.4 節）；`CSR_SIGNATURE`、`CSR_KEY_TYPE`、`CSR_KEY_REUSED`、`CSR_SIZE`：板上必須以第 7.4 節的指令重新產生 CSR；`CA_MISSING`、`CA_MISMATCH`：`sign-client` 必須指向 `ca-and-server` 建立的目錄；`USAGE`：腳本必須以 `bash` 執行 |
 | 封存程式：`EFHE_SEAL_REFUSED …`（結束狀態 2）、`EFHE_SEAL_ORDER_WARNING` | `reason=RUN_INSIDE_REPOSITORY`：證據資料夾必須位於 repository 之外；找不到 `capture.pcapng`：確認 `--run` 的路徑；`EFHE_CAPTURE_SEAL_MISMATCH`：擷取檔與封存紀錄不一致，操作人員應保留資料夾並回報開發人員；`EFHE_SEAL_ORDER_WARNING`：封存晚於金鑰紀錄的使用，見第 9 節的 G0 |
 | 證據主控台：`EVIDENCE_CONSOLE_REFUSED <CODE>`（結束狀態 2） | `CONTAINER_RUNNING`：先停止同名的容器；`RUN_EXISTS`、`RUN_IN_REPO`、`RUN_CHANGED`：改用 repository 之外的新資料夾；`RUN_CREATE`：主控台無法建立場次資料夾，應檢查路徑與上層資料夾的權限；`RUN_ACL`、`PKI_ACL`：主控台無法把場次資料夾或 PKI 目錄限制為只允許目前使用者與 SYSTEM 存取，操作人員應依第 6.3.1 節處理後再啟動；`PKI`、`PKI_MISSING`：PKI 目錄不存在或不完整（例如 `cloud\client.pin` 尚未存在）；`DOCKER_UNAVAILABLE`、`IMAGE_MISSING`：啟動 Docker Desktop 或載入映像；`SERVER_REFUSED`：見雲端啟動程式的代碼；`CONFIG_*`：修正 `console.json`；`LISTEN_BIND`：8765 埠已被占用 |
-| 擁有者橋接：`OWNER_BRIDGE_FAILED code=…`、`OWNER_BRIDGE_USAGE code=…`、`OWNER_BRIDGE_REFUSED code=…` | `OWNER_LAPTOP`：在擁有者筆電上加上 `--i-am-the-owner-laptop` 重新啟動；`CLOUD_PC`：本機是雲端電腦，或帶有雲端電腦的資料夾、容器或證據主控台，橋接程式不得在此執行（第 7.11 節）；`TRANSPORT`：序列埠無法開啟或被其他程式占用；`LINK_TIMEOUT`：登入或中繼未回應，檢查 `KV_PW` 與主控台；`LISTEN_BIND`：8780 埠已被占用；`BRIDGE_SUBMIT_UNCERTAIN`（502／504）：送出結果不明，橋接程式不重送，操作人員應以畫面上的執行紀錄確認 |
+| 擁有者橋接：`OWNER_BRIDGE_FAILED code=…`、`OWNER_BRIDGE_USAGE code=…`、`OWNER_BRIDGE_REFUSED code=…` | `OWNER_LAPTOP`：在擁有者筆電上加上 `--i-am-the-owner-laptop` 重新啟動；`CLOUD_PC`：本機是雲端電腦，或帶有雲端電腦的資料夾、容器或證據主控台，橋接程式不得在此執行（第 7.11 節）；`TRANSPORT`：序列埠無法開啟或被其他程式占用；`LINK_TIMEOUT`：登入或中繼未回應，檢查 `KV_PW` 與主控台；`LISTEN_BIND`：8780 埠已被占用；`BRIDGE_SUBMIT_UNCERTAIN`（502／504）：送出結果不明，橋接程式不重送，操作人員應以畫面上的 Run history 確認 |
 | 板上檔案工具：`BOARD_FILES_REFUSED code=…`（結束狀態 2）、`BOARD_FILES_FAILED code=…`（結束狀態 1） | `KV_PW_MISSING`：設定 `KV_PW`；`KV_CONSOLE`：`energy_probe/kv260/kv_console.py` 不是含密碼遮罩的版本；`PORT_OPEN`：關閉占用 COM6 的程式；`NOT_SEALED`、`SEAL_MISMATCH`：先封存擷取檔；`OUTPUT_EXISTS`：不覆寫既有檔案；`OUTPUT_IN_REPOSITORY`：`fetch-file` 的目的地、`fetch-public` 的場次資料夾與 `csr-roundtrip` 的 PKI 目錄都不得位於 repository 之內，應改用 `C:\EdgeFHE_evidence\<場次>` 或 `C:\EdgeFHE_demo\pki`；`KEY_STAYS_ON_BOARD`、`PRIVATE_STAYS_ON_BOARD`：`fetch-file` 不取回任何私鑰、TLS 金鑰紀錄或閘道的私有紀錄（板端 PKI 目錄只允許取回 `ca.pem`、`client.pem`、`client.csr` 與 `server.pin`）；`KEY_CHECK`：KV260 未完成取回前的金鑰檢查，該檔案未被取回；`PKI_SIGNED`：本 PKI 已簽發過板端憑證；`GIT_BASH`：安裝 Git for Windows；`LOGIN`、`SUDO`、`CONSOLE`：檢查主控台與密碼 |
 
 ## 15. 展示前的確認事項與待決事項

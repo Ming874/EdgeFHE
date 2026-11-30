@@ -193,6 +193,9 @@ H = {"enc_speedup_time": t("encrypt_all") / pl_path_ms, "enc_speedup_time_kernel
      "p1_over_p0_model_vs_measured": rpj1 / armsys["rec_per_J"], "p1_over_p0_model_vs_model": rpj1 / rpj0,
      "arm_time_ratio_batch": batch["all_arm"]["total"] / batch["v8b_arm"]["total"],
      "corun_includes_normalize": corun_front}
+# The co-run covers normalize/encode + encryption only (no network, TLS, cloud or decryption): "uplink", not end to end.
+# The e2e_* keys stay for the summaries already written (energy_probe/data/partition_20261123_212949).
+H["uplink_rpj_ratio"], H["uplink_rate_ratio"] = H["e2e_rpj_ratio"], H["e2e_rate_ratio"]
 
 S = {"P_idle_W": P_idle, "n_idle": n_idle, "dP_per_busy_core_W": dPcore, "normalize_source": normalize_src, "bench": bench,
      "arm": arm, "arm4": arm4, "pl": pl, "phases": phases, "pl_table": table, "pl_check": check, "pl_fit": fit,

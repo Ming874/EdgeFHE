@@ -10,13 +10,14 @@ Prints UI_STATIC_CHECK_PASS, or one UI_STATIC_CHECK_FAIL line per problem and ex
   * no browser storage at all (localStorage, sessionStorage, indexedDB, cookies, Cache API, service workers)
   * nothing that the policy would block or that parses markup: no inline script, style element, style attribute or
     inline event handler; no innerHTML, outerHTML, insertAdjacentHTML, document.write, eval or new Function
-  * copy rules: no '機率', no reference to the class-balanced sigmoid field, no version labels; the glossary (KV260 or
-    板端, never 板子; 操作人員, 加密程式, 紀錄 for the noun, '前 16 個十六進位字元'); a space between Han text and KV260;
-    the cloud holds the TLS server key, so a key claim names CKKS ('沒有任何 CKKS 金鑰', never a bare '任何金鑰'); the
-    PC rehearsal labels; the required zh-TW texts
-  * the zh-TW copy of demo/model/form_cdc.json follows the same glossary and key rule
-  * every font-size in style.css is at least 18 px; local references resolve; the fixture is marked synthetic and
-    carries the current form_cdc.json as its status.form
+  * copy rules: the screen is in English (<html lang="en">, no Han text in the page or the scripts); a level, never a
+    probability; no reference to the class-balanced sigmoid field, no version labels; the cloud holds the TLS server
+    key, so a key claim names CKKS ('holds no CKKS key', never a bare 'no key' or 'any key'); the PC rehearsal labels;
+    the required texts
+  * the zh-TW copy of demo/model/form_cdc.json (the gateway, the command line and the public record still use it)
+    follows the zh-TW glossary and key rule
+  * every font-size in style.css is at least 18 px; the page is always light (no dark variant); local references
+    resolve; the fixture is marked synthetic and carries the current form_cdc.json as its status.form
 """
 import html.parser
 import json
@@ -30,23 +31,32 @@ FORM = os.path.join(os.path.dirname(UI), 'model', 'form_cdc.json')
 FILES = ('index.html', 'app.js', 'lib.mjs', 'style.css')
 CSP = "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'"
 SVG_NS_LINE = "const SVG_NS = 'http://www.w3.org/2000/svg';"
-TITLE = '糖尿病風險評估：KV260 本機加密推論（研究展示，非醫療診斷）'
+TITLE = 'Diabetes Risk Inference with Homomorphic Encryption on the KV260'
 REQUIRED = {
-    'index.html': (TITLE, '請與雲端畫面及 Wireshark 比對', '誰持有什麼', '雲端看得到／看不到', '請只填寫虛構的回答',
-                   '沒有任何 CKKS 金鑰，無法解密'),
-    'lib.mjs': ('明文・僅本機', '晶片內明文（PS→PL DMA）', "cipher: { label: '密文'", '密文＋TLS 1.3', '公開中繼資料',
-                '結果・僅擁有者', '依本次實測時間重播（×1/', 'client JSON', '板上核心計數', "gateway: '閘道'",
-                'CKKS 與明文模型相差', '，不判定', '雲端沒有任何 CKKS 金鑰，無法解密',
-                '本系統不會自動重試，也不會中斷加密程式。', 'PC 演練（PL 位元精確軟體模型）', 'PC 演練時間',
-                "rehearsal && source === 'kernel' ? '演練容器核心計數'", '此圖示標示演練容器核心計數的即時標記（PC 演練值'),
+    'index.html': (TITLE, 'Compare with the cloud screen and Wireshark', 'Who holds what', 'What the cloud sees',
+                   'Example respondent <span class="aside">(fictional)</span>',
+                   'it holds no CKKS key and cannot decrypt'),
+    'lib.mjs': ("plain: { label: 'Plaintext'", "chip: { label: 'Plaintext (on-chip DMA)'", "cipher: { label: 'Ciphertext'",
+                "tls: { label: 'Ciphertext + TLS'", "'Public metadata'", "'Result (owner only)'",
+                'Replay at measured timing, slowed ×', 'client JSON', 'board kernel counters', "gateway: 'gateway'",
+                'CKKS result vs. plaintext model', 'so no level is assigned', 'it holds no CKKS key and cannot decrypt',
+                'The system never retries automatically and never interrupts the encryption client.',
+                'PC rehearsal (PL bit-exact software model)', 'PC rehearsal time',
+                "rehearsal && source === 'kernel' ? 'rehearsal-container kernel counters'",
+                "Live markers from the rehearsal container's kernel counters (PC rehearsal values"),
     'app.js': ('L.timeLabels(isRehearsal())', "L.sourceLabel('kernel', isRehearsal())"),
 }
+# The zh-TW key rule of the form file, and the English one of the screen: a claim about keys names CKKS.
 BARE_KEY_CLAIM = re.compile(r'(?<!CKKS )任何金鑰|無任何金鑰|不持有任何金鑰')
+BARE_KEY_CLAIM_EN = re.compile(r'\b(?:no|any|without) keys?\b', re.IGNORECASE)
+# Han text may appear in lib.mjs only as the character range of joinMixed.
+HAN = re.compile(r'[㐀-鿿]')
+HAN_RANGE_LITERAL = '[㐀-鿿]'
 FORBIDDEN_STORAGE = ('localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'caches.', 'serviceWorker',
                      'openDatabase')
 FORBIDDEN_DOM = ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'new Function',
                  "setAttribute('style'", 'setAttribute("style"', '.cssText')
-FORBIDDEN_COPY = ('機率', 'V8b', 'v8b', 'rev5', 'rev 5', '這一版', '前一版', '上一版', '前兩版')
+FORBIDDEN_COPY = ('probability', 'V8b', 'rev5', 'rev 5', 'this version', 'previous version')
 # Off-glossary words; the noun is 紀錄 (記錄 stays a verb, as in '記錄於').
 GLOSSARY = ('板子', '開發板', '操作者', '加密程序', '前 16 位', '前 16 碼', 'TLS 記錄', 'TLS 1.3 記錄', '的記錄')
 # Han text directly against KV260 ('保存於KV260的'); the copy writes '於 KV260 的'.
@@ -139,7 +149,7 @@ def check_urls(texts):
 def check_page(text):
     page = Page()
     page.feed(text)
-    if page.lang not in ('zh-Hant-TW', 'zh-TW'):
+    if page.lang != 'en':
         fail('index.html: <html lang> is %r' % page.lang)
     if not page.charset:
         fail('index.html: <meta charset="utf-8"> missing')
@@ -201,13 +211,16 @@ def check_script_rules(texts):
                 if not spec.startswith('./') or not os.path.isfile(os.path.join(UI, spec[2:])):
                     fail('%s: import %r must be a relative file in demo/ui' % (name, spec))
     for name in FILES:
-        for word in FORBIDDEN_COPY + GLOSSARY:
-            if word in texts[name]:
+        for word in FORBIDDEN_COPY:
+            if word.lower() in texts[name].lower():
                 fail('%s: copy rule, contains %r' % (name, word))
-        for m in BARE_KEY_CLAIM.finditer(texts[name]):
+        for m in BARE_KEY_CLAIM_EN.finditer(texts[name]):
             fail('%s: copy rule, %r claims no key at all; the cloud holds no CKKS key' % (name, m.group(0)))
-        for m in UNSPACED.finditer(texts[name]):
-            fail('%s: copy rule, %r needs a space between Han text and KV260' % (name, m.group(0)))
+        # The screen is in English: no Han text, except the character range of joinMixed in lib.mjs.
+        body = texts[name].replace(HAN_RANGE_LITERAL, '') if name == 'lib.mjs' else texts[name]
+        for m in HAN.finditer(body):
+            fail('%s: Han text %r; the screen is in English' % (name, body[max(0, m.start() - 8):m.end() + 8]))
+            break
     for name, needles in REQUIRED.items():
         for needle in needles:
             if needle not in texts[name]:
@@ -234,9 +247,13 @@ def check_css(css):
             fail('style.css: font shorthand %r' % m.group(1).strip())
     if not re.search(r':root\s*{[^}]*font-size:\s*18px', css):
         fail('style.css: the root font size must be 18px')
-    if 'prefers-color-scheme: dark' not in css:
-        fail('style.css: no dark variant')
-    for family in ('Segoe UI', 'Microsoft JhengHei', 'Noto Sans TC'):
+    # Black text on a white page on every desktop: a light colour scheme and no dark variant.
+    if 'prefers-color-scheme' in css:
+        fail('style.css: a colour-scheme variant; the page is always light')
+    if not re.search(r':root\s*{[^}]*color-scheme:\s*light', css):
+        fail('style.css: :root must declare color-scheme: light')
+    # The serif family of the page, with the fallbacks of the KV260 image (Liberation, DejaVu).
+    for family in ('Cambria', 'Times New Roman', 'Liberation Serif', 'DejaVu Serif'):
         if family not in css:
             fail('style.css: font family %s missing' % family)
     return sizes

@@ -1,5 +1,8 @@
 """EdgeFHE demo cloud console: the PC evidence console (cloud view) on http://127.0.0.1:8765.
 
+The console has no page of its own: the screen is the demo page of demo/flow/flow_server.py (http://127.0.0.1:8790/),
+which loads web/console.js and web/console.css and relays /api/v1 to this console. GET / here answers with a pointer.
+
 The cloud PC receives and returns ciphertext only and holds no CKKS key. This console shows, live, what the cloud side
 sees and what a third party can check:
   線上封包（無金鑰）  the keyless tshark feed (the eavesdropper view): TLS 1.3 record sizes and the labels they imply,
@@ -114,8 +117,9 @@ REPORT_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:"
 SECURITY_HEADERS = (("X-Content-Type-Options", "nosniff"), ("Cache-Control", "no-store"),
                     ("Referrer-Policy", "no-referrer"), ("X-Frame-Options", "DENY"),
                     ("Cross-Origin-Resource-Policy", "same-origin"))
-STATIC = {"index.html": "text/html; charset=utf-8", "console.js": "text/javascript; charset=utf-8",
-          "console.css": "text/css; charset=utf-8"}
+STATIC = {"console.js": "text/javascript; charset=utf-8", "console.css": "text/css; charset=utf-8"}
+NO_PAGE = ("EdgeFHE 證據主控台：本埠只提供證據 API（/api/v1）。\n"
+           "展示畫面：python -B demo/flow/flow_server.py，然後開啟 http://127.0.0.1:8790/\n")
 MAX_BODY = 1024
 MAX_DRAIN = 65536
 SSE_STREAMS = 8
@@ -1907,7 +1911,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         try:
             if method in ("GET", "HEAD"):
                 if path in ("/", "/index.html"):
-                    return self._static("index.html")
+                    return self._send(200, NO_PAGE, "text/plain; charset=utf-8")
                 if path.startswith("/web/") or path in ("/console.js", "/console.css"):
                     return self._static(path.rsplit("/", 1)[-1])
                 if path == API + "/state":
@@ -2050,8 +2054,9 @@ def build_replay(run_dir, cfg=None, port=None, probe_csv=None, probe_shift=0.0, 
         console.set_status("server", state="file")
     probe = probe_csv or (console.probe_path if os.path.isfile(console.probe_path) else None)
     if probe:
-        for row in probe_reader.load_csv(probe, probe_shift):
-            console.samples.append(row)
+        rows = probe_reader.load_csv(probe, probe_shift)
+        # a replay keeps the whole file: the live ring (one hour at 10 Hz) would drop the sessions of a longer run
+        console.samples = collections.deque(rows, maxlen=max(len(rows), console.samples.maxlen or 0))
         console.set_status("probe", state="file", port=os.path.basename(probe), samples=len(console.samples),
                            shift_s=probe_shift)
     if decode and os.path.isfile(console.keylog_path):

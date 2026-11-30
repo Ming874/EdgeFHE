@@ -4,9 +4,12 @@
 //   the loop does nothing but Encrypt(pk, pt); the first frame and the last ciphertext are decrypted and checked.
 // Parameters follow docs/NATIVE_V4.md section 4.4 (the repo's standard OpenFHE baseline):
 //   N 4096, batch 2048, depth 2, first mod 30, scaling mod 29, UNIFORM_TERNARY, HEStd_128_classic, BV, FIXEDMANUAL.
-// usage: openfhe_sustain <seconds> [k=8] [threads=1]
+// usage: openfhe_sustain <seconds> [k=8] [threads=1] [sigma=0] [scaling_bits=29]
 //   threads=1 : one encrypting thread (OpenFHE's own OpenMP loops use OMP_NUM_THREADS)
 //   threads=T : T OpenMP threads encrypt independent ciphertexts (nested regions inside OpenFHE run single-threaded)
+//   sigma        : standard deviation of the error distribution; 0 keeps OpenFHE's default (3.19); V8b rev5 uses 4.5
+//   scaling_bits : scaling modulus size; the 2026-11-23 sessions used 29, V8b rev5 scales by 2^30
+// The defaults reproduce the 2026-11-23 sessions; `openfhe_sustain 30 8 4 4.5 30` matches V8b's sigma and scale.
 #include "openfhe.h"
 #include <omp.h>
 #include <atomic>
@@ -23,8 +26,12 @@ int main(int argc, char** argv) {
     const int secs = argc > 1 ? std::atoi(argv[1]) : 30;
     const int K = argc > 2 ? std::atoi(argv[2]) : 8;
     const int T = argc > 3 ? std::atoi(argv[3]) : 1;
-    if (secs < 1 || secs > 600 || K < 1 || K > 8 || T < 1 || T > 4) {
-        std::printf("usage: openfhe_sustain <seconds 1..600> [k 1..8] [threads 1..4]\n");
+    const double sigma = argc > 4 ? std::atof(argv[4]) : 0.0;
+    const int scaling_bits = argc > 5 ? std::atoi(argv[5]) : 29;
+    if (secs < 1 || secs > 600 || K < 1 || K > 8 || T < 1 || T > 4 || sigma < 0 || sigma > 20 || scaling_bits < 20 ||
+        scaling_bits > 59) {
+        std::printf("usage: openfhe_sustain <seconds 1..600> [k 1..8] [threads 1..4] [sigma 0..20, 0 = default] "
+                    "[scaling_bits 20..59]\n");
         return 2;
     }
     const uint32_t slots = 2048;
@@ -32,7 +39,8 @@ int main(int argc, char** argv) {
     CCParams<CryptoContextCKKSRNS> p;
     p.SetMultiplicativeDepth(2);
     p.SetFirstModSize(30);
-    p.SetScalingModSize(29);
+    p.SetScalingModSize(scaling_bits);
+    if (sigma > 0) p.SetStandardDeviation(static_cast<float>(sigma));
     p.SetRingDim(4096);
     p.SetBatchSize(slots);
     p.SetSecretKeyDist(UNIFORM_TERNARY);
@@ -49,7 +57,9 @@ int main(int argc, char** argv) {
     std::printf("OpenFHE %s CKKS N=%u slots=%u towers=%zu q=", GetOPENFHEVersion().c_str(), cc->GetRingDimension(), slots,
                 towers.size());
     for (const auto& t : towers) std::printf("%s ", t->GetModulus().ToString().c_str());
-    std::printf("omp_max_threads=%d\n", omp_get_max_threads());
+    const auto rlwe = std::dynamic_pointer_cast<CryptoParametersRLWE<DCRTPoly>>(cc->GetCryptoParameters());
+    std::printf("sigma=%.3f scaling_bits=%d omp_max_threads=%d\n", rlwe ? rlwe->GetDistributionParameter() : -1.0,
+                scaling_bits, omp_get_max_threads());
 
     // K feature vectors, normalized like the edgefhe2 test data
     std::vector<std::vector<double>> x(K, std::vector<double>(slots));

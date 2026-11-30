@@ -71,11 +71,31 @@ secs = L.get("secs", 30)
 r4g = ratio("V8b", "OpenFHE4", "rpj_gross"); r1g = ratio("V8b", "OpenFHE1", "rpj_gross")
 r4n = ratio("V8b", "OpenFHE4", "rpj_net"); r4s = ratio("V8b", "OpenFHE4", "rec_s")
 r4p = ratio("V8b", "OpenFHE4", "P_run")
+BL = S.get("blocks")
+if BL:   # protocol "blocks": the paired per-block CIs of analyze_compare.py replace the per-run ones
+    def _paired(other, kind, _per_run):
+        e = BL.get(f"V8b/{other}", {}).get(kind)
+        if not e:                                    # never fall back silently to the per-run CI
+            raise SystemExit(f"REPORT_REFUSED no paired-block result for V8b/{other} {kind} (fewer than 2 blocks?)")
+        return e["ratio"], e["ci95"][0], e["ci95"][1]
+    r4g, r1g = _paired("OpenFHE4", "gross", r4g), _paired("OpenFHE1", "gross", r1g)
+    r4n, r4s = _paired("OpenFHE4", "net", r4n), _paired("OpenFHE4", "speed", r4s)
+def pval(a, b, k):
+    """Welch p over runs (contiguous protocol), or the paired per-block p (blocks protocol)"""
+    if not BL:
+        return welch_p(a, b, k)
+    return BL[f"{a}/{b}"][{"rpj_gross": "gross", "rpj_net": "net", "rec_s": "speed"}[k]]["p"]
+CI_TEXT = (f"共 {BL['n_blocks']} 個區塊，每個區塊各設定 1 輪、板子狀態的順序隨機；倍數的信賴區間以每個區塊的對數比值、"
+           f"t 分布（自由度＝區塊數−1）計算。" if BL else
+           f"每種設定 {{nn}} 輪；信賴區間以 t 分布計算，倍數的信賴區間以對數比值的誤差傳遞（Welch 自由度）計算。")
 uj = {v: 1e6 / m(v, "rpj_gross") for v in V}; mj = {v: 2048e3 / m(v, "rpj_gross") for v in V}
 inc = {v: m(v, "P_run") - m(v, "P_idle") for v in V}
 idle_v8, idle_of = S["idle_W"]["V8b"], S["idle_W"]["OpenFHE"]
 diffs = [abs(r["esp_rpj"] / r["rpj_gross"] - 1) * 100 for r in R]
-worst_diff = max(diffs)
+diffs = [x for x in diffs if x == x]                    # a run without a probe result (NaN) has nothing to compare
+if len(diffs) < len(R):
+    print(f"note: {len(R) - len(diffs)} of {len(R)} runs have no probe-screen result; the comparison uses the others")
+worst_diff = max(diffs) if diffs else float("nan")
 drifts = {v: drift(v, "rpj_gross") for v in V}
 speed41 = m("OpenFHE4", "rec_s") / m("OpenFHE1", "rec_s")
 nn = n["V8b"]
@@ -92,7 +112,7 @@ amps = {}
 for v in V:
     cur = []
     for r in L["runs"]:
-        if r["version"] != v or "parsed" not in r: continue
+        if r["version"] != v or "parsed" not in r or r.get("warmup"): continue
         a, b = r["t_begin"] + 0.5, r["t_begin"] + float(r["parsed"]["seconds"]) - 0.3
         cur += [i for t, i, _ in PB if a <= t <= b]
     amps[v] = st.mean(cur) / 1000 if cur else float("nan")
@@ -187,6 +207,7 @@ def partition_chapter(pd):
     PR = json.load(open(os.path.join(pd, "partition_runs.json"), encoding="utf-8"))
     img = lambda name: os.path.relpath(os.path.join(pd, "figures", name), d).replace(os.sep, "/")
     A, H, B = PS["arm"], PS["headline"], PS["bench"]
+    H.setdefault("uplink_rpj_ratio", H["e2e_rpj_ratio"]); H.setdefault("uplink_rate_ratio", H["e2e_rate_ratio"])
     k8, cor, arms = PS["pl"]["sustain k8"], PS["corun"], PS["armsys"]
     P1, val, cap, bat = PS["partitions"]["P1"], PS["model_validation"], PS["capacity_rec_per_s"], PS["batch_ms"]
     hm = {x["id"]: x.get("us_per_ct") for x in (PS.get("hls") or {}).get("modules", [])}
@@ -269,7 +290,7 @@ def partition_chapter(pd):
 <div class="key">
   <div><b>{H['enc_speedup_time']:.0f} 倍</b><span>整段加密的時間（兩端實測）<br>ARM 單核 {tms('encrypt_all'):.2f} ms<br>PL 路徑 {PS['pl_path_ms_per_ct']:.3f} ms（含驅動）</span></div>
   <div><b>{H['enc_energy_ratio']:.1f} 倍</b><span>每個密文多耗的能量<br>ARM 單核 {A['encrypt_all']['mJ_incr']:.2f} mJ<br>PL 路徑 {k8['mJ_incr']:.2f} mJ</span></div>
-  <div><b>{H['e2e_rpj_ratio']:.1f} 倍</b><span>含 ARM {enc_w}的<br>每焦耳筆數：V8b 切分對<br>全部在 ARM（兩者皆為實測，<br>V8b 以共同執行近似）</span></div>
+  <div><b>{H['uplink_rpj_ratio']:.1f} 倍</b><span>含 ARM {enc_w}的<br>每焦耳筆數：V8b 切分對<br>全部在 ARM（兩者皆為實測，<br>V8b 以共同執行近似）</span></div>
 </div>
 
 <h3>量測方法</h3>
@@ -325,7 +346,7 @@ def partition_chapter(pd):
 <dl class="read">
   <dt>圖說</dt><dd><b>圖 9</b>　三種切分方式的每秒筆數與每焦耳筆數，皆包含 ARM 端的{'正規化與編碼' if front else '編碼'}。斜線長條為模型估計，其餘為實測；V8b 的實測為共同執行（兩個獨立程式同時執行，系統速度取兩者中較慢者）。</dd>
   <dt>怎麼看</dt><dd>兩張圖的長條越長越好。模型以單核實測的模組時間、每顆忙碌核心的功率增量、PL 路徑每個密文 {PS['pl_energy_mJ_per_ct']:.3f} mJ（已扣除驅動在 ARM 上的部分）與驅動的每位元組成本計算。</dd>
-  <dt>重點</dt><dd>V8b 切分的每焦耳筆數為全部在 ARM 的 {H['e2e_rpj_ratio']:.1f} 倍，每秒筆數為 {H['e2e_rate_ratio']:.1f} 倍。只放 NTT／乘法／INTT 時，取樣、組裝與資料往返仍占用 ARM，模型估計只有全部在 ARM 的約 {span(H['p1_over_p0_model_vs_model'], H['p1_over_p0_model_vs_measured'])} 倍（模型對模型 {H['p1_over_p0_model_vs_model']:.1f} 倍、模型對實測 {H['p1_over_p0_model_vs_measured']:.1f} 倍）。模型對兩個有實測的方案，每秒筆數高估 {val['P0']['rate_err'] * 100:.1f}% 與 {val['P3']['rate_err'] * 100:.1f}%（V8b 切分的每秒筆數由 3 核{enc_w}決定，該項比對只檢驗其多核擴展），每焦耳筆數高估 {val['P0']['rpj_err'] * 100:.1f}% 與 {val['P3']['rpj_err'] * 100:.1f}%；即使估計值偏高，V8b 切分仍約為只放 NTT／乘法／INTT 方案的 {H['p3_over_p1_rpj']:.1f} 倍。</dd>
+  <dt>重點</dt><dd>V8b 切分的每焦耳筆數為全部在 ARM 的 {H['uplink_rpj_ratio']:.1f} 倍，每秒筆數為 {H['uplink_rate_ratio']:.1f} 倍。只放 NTT／乘法／INTT 時，取樣、組裝與資料往返仍占用 ARM，模型估計只有全部在 ARM 的約 {span(H['p1_over_p0_model_vs_model'], H['p1_over_p0_model_vs_measured'])} 倍（模型對模型 {H['p1_over_p0_model_vs_model']:.1f} 倍、模型對實測 {H['p1_over_p0_model_vs_measured']:.1f} 倍）。模型對兩個有實測的方案，每秒筆數高估 {val['P0']['rate_err'] * 100:.1f}% 與 {val['P3']['rate_err'] * 100:.1f}%（V8b 切分的每秒筆數由 3 核{enc_w}決定，該項比對只檢驗其多核擴展），每焦耳筆數高估 {val['P0']['rpj_err'] * 100:.1f}% 與 {val['P3']['rpj_err'] * 100:.1f}%；即使估計值偏高，V8b 切分仍約為只放 NTT／乘法／INTT 方案的 {H['p3_over_p1_rpj']:.1f} 倍。</dd>
 </dl>
 </div>
 
@@ -351,7 +372,7 @@ def partition_chapter(pd):
 
 <h3>結論與下一步</h3>
 <ul>
-  <li><b>加密整段放在 PL 是三種切分中最佳的方式。</b>在含 ARM {enc_w}的共同執行實測中，V8b 切分的每焦耳筆數為全部在 ARM 的 {H['e2e_rpj_ratio']:.1f} 倍，每秒筆數為 {H['e2e_rate_ratio']:.1f} 倍。</li>
+  <li><b>加密整段放在 PL 是三種切分中最佳的方式。</b>在含 ARM {enc_w}的共同執行實測中，V8b 切分的每焦耳筆數為全部在 ARM 的 {H['uplink_rpj_ratio']:.1f} 倍，每秒筆數為 {H['uplink_rate_ratio']:.1f} 倍。</li>
   <li><b>只將 NTT／乘法／INTT 移至 PL 的效益有限。</b>取樣、組裝與每次呼叫的資料往返仍占用 ARM，模型估計只有全部在 ARM 的約 {span(H['p1_over_p0_model_vs_model'], H['p1_over_p0_model_vs_measured'])} 倍。</li>
   <li><b>加密上行路徑的瓶頸已轉到 ARM 編碼（以 CPU 規格程式計）。</b>下一步：本團隊將以 V8b 應用程式的編碼器（N/2 點 FFT）重測共同執行以確認瓶頸，再減少驅動的複製與檢查（例如雙緩衝），並評估將<span class='nw'>編碼移入 PL</span>。</li>
   <li><b>下游留在 ARM。</b>解密、解碼與 sigmoid 依安全設計留在 ARM；本團隊於期末展示的端到端量測將包含這一部分。</li>
@@ -378,14 +399,15 @@ claim_arm = ("<li><b>「比任何純 ARM 實作都省電」。</b>本次對照�
 only_enc = ""
 if PSG:
     HG = PSG["headline"]
+    HG.setdefault("uplink_rpj_ratio", HG["e2e_rpj_ratio"])
     PRG = json.load(open(os.path.join(pdir, "partition_runs.json"), encoding="utf-8"))["windows"]
     when_txt += f"　<span class='nw'>軟硬體切分：{utc(PRG[0]['t_begin']):%H:%M}–{utc(max(w['t_end'] for w in PRG)):%H:%M} UTC</span>"
     enc_g = "正規化與編碼" if HG.get("corun_includes_normalize") else "編碼"
     part_sum = (f"<li>軟硬體切分（見「軟硬體切分」一章）：整段加密在 PL 比 ARM 單核快 {HG['enc_speedup_time']:.0f} 倍；每個密文多耗的能量，ARM 為 PL 的 "
                 f"{HG['enc_energy_ratio']:.1f} 倍（{PSG['arm']['encrypt_all']['mJ_incr']:.2f} mJ 對 {PSG['pl']['sustain k8']['mJ_incr']:.2f} mJ）；"
-                f"含 ARM {enc_g}時，V8b 切分的每焦耳筆數為全部在 ARM 的 {HG['e2e_rpj_ratio']:.1f} 倍（兩者皆為實測，V8b 以共同執行近似）。</li>")
+                f"含 ARM {enc_g}時，V8b 切分的每焦耳筆數為全部在 ARM 的 {HG['uplink_rpj_ratio']:.1f} 倍（兩者皆為實測，V8b 以共同執行近似）。</li>")
     claim_sys = (f"<li><b>「整個系統省 {r4g[0]:.0f} 倍」。</b>V8b 與 OpenFHE 的比較只量加密。加入 ARM 端的{enc_g}後，V8b 切分的每焦耳筆數為全部在 ARM 的 "
-                 f"{HG['e2e_rpj_ratio']:.1f} 倍（見「軟硬體切分」一章）；網路傳輸、雲端計分與解密仍不在內，端到端的倍數需另外量測。</li>")
+                 f"{HG['uplink_rpj_ratio']:.1f} 倍（見「軟硬體切分」一章）；網路傳輸、雲端計分與解密仍不在內，端到端的倍數需另外量測。</li>")
     claim_arm = (f"<li><b>「比任何純 ARM 實作都省電」。</b>本次對照 OpenFHE 與團隊的 CPU 規格程式（4 核只加密每秒 {wan(PSG['arm4']['encrypt_all']['rec_per_s'])}筆，"
                  f"與 OpenFHE 相近）；V8b 應用程式中最佳化過的 ARM 版本尚未量測。</li>")
     only_enc = "含編碼的比較見「軟硬體切分」一章。"
@@ -450,7 +472,7 @@ html = f"""<!doctype html>
 
 <h2>摘要</h2>
 <div class="key">
-  <div><b>{r4g[0]:.2f} 倍</b><span>只計加密，V8b 每焦耳筆數<br>相對 OpenFHE 4 執行緒<br>95% 信賴區間 {r4g[1]:.2f}–{r4g[2]:.2f} 倍</span></div>
+  <div><b>{r4g[0]:.2f} 倍</b><span>只計加密，V8b 每焦耳筆數<br>相對 OpenFHE 4 執行緒<br>本場次 95% 信賴區間 {r4g[1]:.2f}–{r4g[2]:.2f} 倍</span></div>
   <div><b>{r4s[0]:.2f} 倍</b><span>只計加密，V8b 每秒筆數<br>相對 OpenFHE 4 執行緒</span></div>
   <div><b>{m('V8b','cpu')*100:.0f}% 對 {m('OpenFHE4','cpu')*100:.0f}%</b><span>加密時 4 顆 ARM 核心的<br>平均使用率<br>V8b 對 OpenFHE 4 執行緒</span></div>
 </div>
@@ -473,19 +495,19 @@ html = f"""<!doctype html>
   <tr><td>能量量測</td><td>INA228 串接於 KV260 的 12 V 輸入（整板），VBus 接在供電側的 Vin+，每 0.1 秒一筆；探針未校正（K = 1），各設定的比值不受校正影響（見限制與注意事項）。</td></tr>
   <tr><td>總值與淨值</td><td>總值 = 筆數 ÷ 這 {secs} 秒的整板能量。淨值 = 筆數 ÷［（加密時功率 − 同一狀態的待機功率）× 秒數］。</td></tr>
   <tr><td>待機狀態</td><td>{idle_row}</td></tr>
-  <tr><td>統計</td><td>每種設定 {nn} 輪；信賴區間以 t 分布計算，倍數的信賴區間以對數比值的誤差傳遞（Welch 自由度）計算。</td></tr>
+  <tr><td>統計</td><td>{CI_TEXT.format(nn=nn)}</td></tr>
   </tbody>
 </table>
 
 <h2>結論怎麼寫</h2>
 <div class="say">
-<p><b>建議寫法：</b>在相同 CKKS 參數（N = 4096、3 個 RNS 模數、{q_bits_short}）且只計公鑰加密的條件下，以外接探針量測 KV260 整板 12 V 輸入，將加密交給 FPGA 的 V8b（ARM + FPGA）每焦耳可加密 {f0(m('V8b','rpj_gross'))} 筆資料，為純 ARM 執行 OpenFHE 1.5.1（4 執行緒，PL 清空）的 {r4g[0]:.1f} 倍（95% 信賴區間 {r4g[1]:.1f}–{r4g[2]:.1f} 倍，各 {nn} 輪）；同時 CPU 使用率由 {m('OpenFHE4','cpu')*100:.0f}% 降到 {m('V8b','cpu')*100:.0f}%。</p>
+<p><b>建議寫法：</b>在相同 CKKS 參數（N = 4096、3 個 RNS 模數、{q_bits_short}）且只計公鑰加密的條件下，以外接探針量測 KV260 整板 12 V 輸入，將加密交給 FPGA 的 V8b（ARM + FPGA）每焦耳可加密 {f0(m('V8b','rpj_gross'))} 筆資料，為純 ARM 執行 OpenFHE 1.5.1（4 執行緒，PL 清空）的 {r4g[0]:.1f} 倍（本場次 95% 信賴區間 {r4g[1]:.1f}–{r4g[2]:.1f} 倍，各 {nn} 輪；跨場次的範圍以多個場次的 <code>analyze_compare.py --sessions</code> 為準）；同時 CPU 使用率由 {m('OpenFHE4','cpu')*100:.0f}% 降到 {m('V8b','cpu')*100:.0f}%。</p>
 </div>
 <div class="two">
 <div>
 <h3>這份資料支持的說法</h3>
 <ul>
-  <li><b>加密這一步，ARM + FPGA 比純 ARM 的 OpenFHE 省電。</b>倍數的信賴區間下限 {r4g[1]:.1f} 倍遠大於 1，Welch t 檢定 p {pstr(welch_p('V8b','OpenFHE4','rpj_gross'))}。</li>
+  <li><b>加密這一步，ARM + FPGA 比純 ARM 的 OpenFHE 省電。</b>倍數的信賴區間下限 {r4g[1]:.1f} 倍遠大於 1，Welch t 檢定 p {pstr(pval('V8b','OpenFHE4','rpj_gross'))}。</li>
   <li><b>省電的原因是速度，不是功率。</b>兩者整板功率只差 {abs(r4p[0]-1)*100:.0f}%，V8b 的處理速度是 {r4s[0]:.1f} 倍。</li>
   {fpga_claim}
   <li><b>CPU 被釋放出來。</b>V8b 只用約 {m('V8b','cpu')*4:.1f} 顆核心，其餘可做編碼、網路等工作。</li>
@@ -573,10 +595,10 @@ html = f"""<!doctype html>
 <table>
   <thead><tr><th>比較（V8b ÷ 對照組）</th><th class="n">倍數</th><th class="n">95% 信賴區間</th><th class="n">Welch t 檢定 p 值</th></tr></thead>
   <tbody>
-  <tr><td>每焦耳筆數（總值），對 OpenFHE 4 執行緒</td><td class="n">{r4g[0]:.2f}</td><td class="n">{r4g[1]:.2f}–{r4g[2]:.2f}</td><td class="n">{pstr(welch_p('V8b','OpenFHE4','rpj_gross'))}</td></tr>
-  <tr><td>每焦耳筆數（總值），對 OpenFHE 單執行緒</td><td class="n">{r1g[0]:.1f}</td><td class="n">{r1g[1]:.1f}–{r1g[2]:.1f}</td><td class="n">{pstr(welch_p('V8b','OpenFHE1','rpj_gross'))}</td></tr>
-  <tr><td>每焦耳筆數（淨值），對 OpenFHE 4 執行緒</td><td class="n">{r4n[0]:.2f}</td><td class="n">{r4n[1]:.2f}–{r4n[2]:.2f}</td><td class="n">{pstr(welch_p('V8b','OpenFHE4','rpj_net'))}</td></tr>
-  <tr><td>每秒筆數，對 OpenFHE 4 執行緒</td><td class="n">{r4s[0]:.2f}</td><td class="n">{r4s[1]:.2f}–{r4s[2]:.2f}</td><td class="n">{pstr(welch_p('V8b','OpenFHE4','rec_s'))}</td></tr>
+  <tr><td>每焦耳筆數（總值），對 OpenFHE 4 執行緒</td><td class="n">{r4g[0]:.2f}</td><td class="n">{r4g[1]:.2f}–{r4g[2]:.2f}</td><td class="n">{pstr(pval('V8b','OpenFHE4','rpj_gross'))}</td></tr>
+  <tr><td>每焦耳筆數（總值），對 OpenFHE 單執行緒</td><td class="n">{r1g[0]:.1f}</td><td class="n">{r1g[1]:.1f}–{r1g[2]:.1f}</td><td class="n">{pstr(pval('V8b','OpenFHE1','rpj_gross'))}</td></tr>
+  <tr><td>每焦耳筆數（淨值），對 OpenFHE 4 執行緒</td><td class="n">{r4n[0]:.2f}</td><td class="n">{r4n[1]:.2f}–{r4n[2]:.2f}</td><td class="n">{pstr(pval('V8b','OpenFHE4','rpj_net'))}</td></tr>
+  <tr><td>每秒筆數，對 OpenFHE 4 執行緒</td><td class="n">{r4s[0]:.2f}</td><td class="n">{r4s[1]:.2f}–{r4s[2]:.2f}</td><td class="n">{pstr(pval('V8b','OpenFHE4','rec_s'))}</td></tr>
   </tbody>
 </table>
 
@@ -585,7 +607,7 @@ html = f"""<!doctype html>
   {calib}
   {pre_line}
   {prev_line}
-  <li><b>量測順序固定。</b>本次量測依序跑完 V8b 的 {nn} 輪，再跑 OpenFHE。各設定第 1 輪到第 {nn} 輪的趨勢變化：{"、".join(f"{SHORT[v]} {sgn(drifts[v])}%" for v in V)}，遠小於兩者的差距。</li>
+  <li>{(f'<b>區塊交錯。</b>本次共 {BL["n_blocks"]} 個區塊，每個區塊各設定 1 輪，兩種板子狀態的先後隨機。慢漂移與功率階躍因此平均落在同一區塊的各設定上；倍數的信賴區間以各區塊的比值計算，若區塊之間有自相關，區間會偏窄。') if BL else (f'<b>量測順序固定。</b>本次量測依序跑完 V8b 的 {nn} 輪，再跑 OpenFHE。各設定第 1 輪到第 {nn} 輪的趨勢變化：' + "、".join(f"{SHORT[v]} {sgn(drifts[v])}%" for v in V) + '，遠小於兩者的差距；但單一場次的信賴區間不包含場次之間的變異。')}</li>
   <li><b>只量加密。</b>三種設定都不含 ARM 端的正規化與編碼、雲端計分與解密；端到端的每焦耳筆數會比本表低。{only_enc}</li>
   {idle_lim}
   <li><b>同一個 frame 重複加密。</b>三種設定都把同一批明文反覆加密；加密的計算量與明文內容無關，但實際應用中每批資料都不同。</li>
