@@ -73,8 +73,6 @@ function drawScene() {
   // wireshark tap and probe line
   el('path', { d: 'M1180 634 L1180 470 L1175 372', class: 'tap', id: 'tap' });
   el('path', { d: 'M560 708 L560 662', class: 'tap', id: 'probe-tap' });
-  // packets layer below the nodes: a moving tag never covers a node's title
-  el('g', { id: 'pkts' });
   // nodes
   for (const k in NODES) {
     if (k === 'probe') continue;
@@ -91,6 +89,8 @@ function drawScene() {
   txt('Probe: KV260 board power', { x: 18, y: 34, class: 'subt' }, g);
   txt('— W', { x: 18, y: 84, class: 'power', id: 'power' }, g);
   el('polyline', { points: '', class: 'spark', id: 'spark', transform: 'translate(200,46)' }, g);
+  // packets layer last, above every node and the probe card: the moving data block is never hidden behind a box
+  el('g', { id: 'pkts' });
 }
 
 /* ------------------------------------------------------------------ the script */
