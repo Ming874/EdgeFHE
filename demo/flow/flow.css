@@ -145,3 +145,6 @@ body[data-tab="overview"] .sessions, body[data-tab="flow"] .sessions { display: 
   .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 #canvas #pkts { pointer-events: none; }          /* the packet layer is drawn last, above the nodes; clicks pass through */
+
+/* simplified view: the glossary and the power trace are kept in the page but not drawn */
+.is-extra { display: none !important; }
