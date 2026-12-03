@@ -146,5 +146,7 @@ body[data-tab="overview"] .sessions, body[data-tab="flow"] .sessions { display: 
 }
 #canvas #pkts { pointer-events: none; }          /* the packet layer is drawn last, above the nodes; clicks pass through */
 
-/* simplified view: the glossary and the power trace are kept in the page but not drawn */
+/* simplified view: the glossary, the time breakdown and the power trace are kept in the page but not drawn; so are
+   the technical details under the figures and tables, and the tool-by-tool description of the seal */
 .is-extra { display: none !important; }
+.panel details, #seal-body > p:first-child { display: none; }

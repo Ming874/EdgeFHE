@@ -373,4 +373,7 @@ html.run-active *, html.run-active *::before, html.run-active *::after { transit
    but not drawn. The model hash chip, the partial replay button, the run history, the hardware counters and the
    hex-prefix note; the backend selector (the run uses the gateway's default backend, the FPGA). */
 #chip-model-value, #replay-detail, #history, .ev-prefix, .ev-hw, .ev-facts, .field-backend { display: none; }
+/* Math for a first-time viewer stays out of sight: the model scores and feature weights, and the numeric error line
+   under a verified level (a failed check still shows its message). */
+#tech, .level-card[data-state='level'] .level-check, .level-card[data-state='boundary'] .level-check { display: none; }
 .form > .field:nth-child(4) { border-bottom: 0; }
