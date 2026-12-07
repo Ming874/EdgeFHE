@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgeFHE 封包解密前後</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #e6efff; background: #0e1625; font: 1.05rem/1.55 system-ui, "Microsoft JhengHei", sans-serif; }
+  main { max-width: 68rem; margin: auto; padding: clamp(1rem, 5vw, 3.5rem); }
+  h1 { margin: .25rem 0; font-size: clamp(1.85rem, 5vw, 3.2rem); line-height: 1.2; }
+  h2, p { margin: 0; }
+  .meta, .caption, .guide, .evidence p { color: #b1c4db; }
+  .lead { margin-top: .8rem; max-width: 55ch; }
+  .comparison { margin: 1.5rem 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  article, .reveal, .evidence, .details { border: 1px solid #354964; border-radius: 1rem; background: #17253a; }
+  article, .reveal, .evidence, .details { padding: clamp(1rem, 3vw, 1.6rem); }
+  article h2 { margin: .3rem 0 .55rem; }
+  .stage { color: #a3cdff; font-weight: 650; }
+  .packet { margin-top: 1rem; padding: .85rem 1rem; border: 1px solid #506b8c; border-radius: .65rem; overflow-wrap: anywhere; }
+  .before .packet { background: #101c2d; color: #b7d7ff; }
+  .revealed .packet { background: #102c2a; color: #acf1cc; border-color: #427869; }
+  summary { cursor: pointer; font-weight: 700; }
+  summary:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  .reveal summary { color: #122c2b; background: #a6edcb; border-radius: .6rem; padding: .75rem 1rem; }
+  .reveal[open] .closed-label, .reveal:not([open]) .open-label { display: none; }
+  .revealed { margin-top: 1rem; padding: 0; border: 0; background: transparent; }
+  .caption { font-size: .88rem; margin-top: .35rem; }
+  .evidence { margin: 1rem 0; }
+  .evidence p { margin-top: .6rem; }
+  .table-scroll { overflow-x: auto; margin-top: .6rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: .65rem .85rem; border-bottom: 1px solid #354964; text-align: left; }
+  thead { background: #213653; }
+  dl { margin: .65rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; }
+  dt { font-weight: 650; }
+  dd { margin: 0; }
+  .guide { margin-top: 1.1rem; }
+  @media (max-width: 44rem) { .comparison, dl { grid-template-columns: 1fr; } dd { margin-bottom: .35rem; } }
+  .flow { margin:1.5rem 0; padding:1.2rem; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:1rem; align-items:center; background:#162437; border-radius:1rem; }
+  .node { color:#e6efff; text-align:center; font-weight:700; }
+  .node span { display:block; font-size:2rem; }
+  .lanes { text-align:center; font-size:.95rem; }
+  .lane { padding:.3rem 0; color:#a3cdff; }
+  .lane:last-child { color:#acf1cc; }
+  .arrow { display:block; height:2px; background:currentColor; position:relative; margin:.4rem 0; }
+  .arrow::after { content:""; position:absolute; right:0; top:-4px; border-left:9px solid; border-top:5px solid transparent; border-bottom:5px solid transparent; }
+  .back { transform:rotate(180deg); }
+  @media(max-width:36rem){.flow{gap:.5rem;padding:.8rem}.lanes{font-size:.85rem}}
+</style>
+<main>
+  <header>
+    <p class="meta">$source · TCP $port</p>
+    <h1>解開 TLS，能看到原始輸入嗎？</h1>
+    <p class="lead">按「解開外層 TLS」，查看觀察電腦能讀到什麼。</p>
+  </header>
+  $flow
+  <section class="comparison" aria-label="TLS 解密前後">
+    <article class="before">
+      <p class="stage">解密前</p>
+      <h2>看到的是 TLS 密文</h2>
+      <p>觀察電腦抓到網路上的封包。只有這份抓包時，內層內容仍受 TLS 保護。</p>
+      <div class="packet">$excerpt</div>
+    </article>
+    <details class="reveal">
+      <summary><span class="closed-label">解開外層 TLS</span><span class="open-label">收起解密結果</span></summary>
+      <article class="revealed">
+        <p class="stage">解密後</p>
+        <h2>$after_title</h2>
+        <div class="packet">$after_contents</div>
+        <p class="caption">$payload</p>
+      </article>
+    </details>
+  </section>
+  $evidence
+  <section class="details" aria-labelledby="results">
+    <h2 id="results">這份抓包確認了什麼</h2>
+    <dl>
+      <dt>TLS 解密</dt><dd>已解開 $connections 條連線的握手內容。</dd>
+      <dt>EFHE 格式</dt><dd>$frame_status</dd>
+      <dt>KV260 結果</dt><dd>$board</dd>
+    </dl>
+  </section>
+  <p class="guide">看原始證據時，切換 Wireshark 的 <code>tls_before.pcapng</code> 與 <code>tls_after.pcapng</code> 視窗。</p>
+</main>
+</html>

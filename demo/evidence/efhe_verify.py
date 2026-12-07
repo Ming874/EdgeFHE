@@ -1002,11 +1002,13 @@ def parse_follow_yaml(text):
             cur["packets"].append((pk[0], pk[1], pk[2], base64.b64decode("".join(pk[3]))))
 
     pid = None
+    data_indent = None
     for line in text.splitlines():
         s = line.strip()
         if line.startswith("peers:"):
             flush()
             pk = None
+            data_indent = None
             cur = dict(peers={}, packets=[])
             sections.append(cur)
             mode = "peers"
@@ -1026,6 +1028,12 @@ def parse_follow_yaml(text):
             elif s.startswith("port:") and pid is not None:
                 cur["peers"][pid][1] = int(s.split(":", 1)[1])
         elif mode == "packets":
+            indent = len(line) - len(line.lstrip())
+            if data_indent is not None:
+                if indent > data_indent:
+                    pk[3].append(s)
+                    continue
+                data_indent = None
             m = re.match(r"- packet: (\d+)$", s)
             if m:
                 flush()
@@ -1035,9 +1043,7 @@ def parse_follow_yaml(text):
             elif pk is not None and s.startswith("timestamp:"):
                 pk[2] = float(s.split(":", 1)[1])
             elif pk is not None and s.startswith("data:"):
-                continue
-            elif pk is not None:
-                pk[3].append(s)
+                data_indent = indent
     flush()
     return sections
 
