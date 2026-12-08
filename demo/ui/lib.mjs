@@ -782,16 +782,30 @@ export function stageTimes(run, local = null) {
   const wall = run.exited ? positive(run.exited.wall_ns) : null;
   const input = report ? positive(report.input_read_ns) : null;
   const elapsed = report ? positive(report.elapsed_ns) : null;
+  const gatewayTotal = typeof t.accepted === 'number' && typeof t.wiped === 'number' ? positive(t.wiped - t.accepted) : null;
+  // The gateway's accepted-to-wiped time is exactly stages 3-13 plus the client time that no stage owns (process
+  // start-up, input read, exit): that remainder is a row of its own, so the time column adds up to the total.
+  const onBoard = BOARD_GROUPS.map((id) => out[id].ns);
+  const other = gatewayTotal !== null && onBoard.every((v) => v !== null)
+    ? positive(gatewayTotal - onBoard.reduce((a, b) => a + b, 0)) : null;
   out.extra = {
     wall_ns: wall,
     input_read_ns: input,
     elapsed_ns: elapsed,
     unitemized_ns: wall !== null && input !== null && out.cold.ns !== null && elapsed !== null
       ? positive(wall - input - out.cold.ns - elapsed) : null,
-    gateway_total_ns: typeof t.accepted === 'number' && typeof t.wiped === 'number' ? positive(t.wiped - t.accepted) : null,
+    gateway_total_ns: gatewayTotal,
+    other_ns: other,
+    // Total = every row of the table: stages 1-2 as measured by this screen (when it sent the form) + the gateway's
+    // accepted-to-wiped time. Without stages 1-2 the total is the gateway's alone and says so (total_from: 3).
+    total_ns: gatewayTotal === null ? null : gatewayTotal + (out.submit.ns === null ? 0 : out.submit.ns),
+    total_from: out.submit.ns === null ? 3 : 1,
   };
   return out;
 }
+
+// The time groups the gateway's accepted-to-wiped clock covers (stages 3-13).
+const BOARD_GROUPS = Object.freeze(['setup', 'cold', 'prepare', 'roundtrip', 'decrypt', 'finish']);
 
 // ------------------------------------------------------------------------------------------------- replay
 export const NICE_FACTORS = Object.freeze([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000,
@@ -823,10 +837,10 @@ export function replayPlan(times, range = 'all') {
     s.durMs = (s.realNs * factor) / 1e6;
     at += s.durMs;
   }
-  // The full replay leaves out the client's unitemized start-up and exit, which no stage owns.
+  // The full replay leaves out the client's start-up and exit, which no stage owns (the table's own row for it).
   const extra = times && times.extra ? times.extra : {};
-  const excludedNs = range === 'all' && typeof extra.unitemized_ns === 'number' && extra.unitemized_ns > 0
-    ? extra.unitemized_ns : null;
+  const excludedNs = range === 'all' && typeof extra.other_ns === 'number' && extra.other_ns > 0
+    ? extra.other_ns : null;
   return {
     range, factor, segments, totalMs: at, realNs, excludedNs, banner: `Replay at measured timing, slowed ×${fmtInt(factor)}`,
     excludedText: excludedNs === null ? '' : ` (excluding client start-up and exit, ${fmtDuration(excludedNs)})`,

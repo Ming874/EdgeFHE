@@ -169,7 +169,7 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
 .stages .c-place { width: 160px; }
 .stages .c-state { width: 300px; }
 .stages .c-time { width: 150px; }
-.stages td { padding: 4px 12px; vertical-align: middle; }
+.stages td { padding: 3px 12px; vertical-align: middle; }
 .stages tr.phase th { padding: 7px 12px 2px; text-align: left; font-weight: 400; font-style: italic; color: var(--ink-2);
   border-top: 1px solid var(--hair); }
 .stages tbody tr.phase:first-child th { border-top: 0; }
@@ -198,6 +198,11 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
 .stages td.st-time { border-left: 1px solid var(--hair); }
 .st-time b { display: block; font-family: var(--mono); font-weight: 400; font-size: 19px; }
 .st-time small { display: block; font-size: 18px; color: var(--muted); }
+.stages tr.sum-other td { color: var(--ink-2); border-top: 1px solid var(--hair); }
+.stages tr.sum-total th, .stages tr.sum-total td { padding: 5px 12px; border-top: 1px solid var(--rule); }
+.stages tr.sum-total th { text-align: left; font-weight: 700; }
+.stages tr.sum-total .st-time b { font-weight: 700; }
+.st-note { margin-left: 10px; font-size: 18px; font-weight: 400; font-style: italic; color: var(--muted); }
 
 .panel { position: sticky; top: 16px; border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); padding: 14px 0 16px; }
 .panel-kicker { font-size: 18px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }

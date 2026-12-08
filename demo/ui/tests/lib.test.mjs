@@ -157,6 +157,16 @@ test('every stage shows bytes and a measured time for the fixture', () => {
   assert.equal(times.decrypt.ns, 1702118);
   assert.equal(times.finish.ns, 1869650);
   assert.ok(times.extra.unitemized_ns > 0 && times.extra.unitemized_ns < times.extra.wall_ns);
+  // The time column adds up: every group plus the client start-up and exit row equals the total shown.
+  const rowSum = TIME_GROUPS.reduce((a, g) => a + times[g.id].ns, 0) + times.extra.other_ns;
+  assert.ok(times.extra.other_ns > 0);
+  assert.equal(times.extra.total_from, 1);
+  assert.ok(Math.abs(rowSum - times.extra.total_ns) < 1e-6);
+  assert.equal(times.extra.total_ns, times.extra.gateway_total_ns + 4183250);
+  // Without stages 1-2 (the form came from another screen) the total is the gateway's own.
+  const board = stageTimes(run);
+  assert.equal(board.extra.total_from, 3);
+  assert.equal(board.extra.total_ns, board.extra.gateway_total_ns);
   const defs = stageDefs('pl', { sizes: frameSizes(fixture.status, run), csvBytes: 34, wipedFiles: run.wiped.files });
   assert.equal(defs.length, STAGE_COUNT);
   for (const d of defs) {
