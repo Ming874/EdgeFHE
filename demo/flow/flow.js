@@ -20,7 +20,7 @@ const UP_TEXT = '≈ 393 KB', DOWN_TEXT = '≈ 99 KB';
 /* ------------------------------------------------------------------ layout */
 // Node titles are 30 px bold and subtitles 26 px inside boxes of the given width: keep each label short.
 const NODES = {
-  owner: { x: 150, y: 330, w: 236, h: 124, title: 'Touch screen', sub: 'answers entered' },
+  owner: { x: 150, y: 330, w: 236, h: 124, title: 'Owner screen', sub: 'monitor + keyboard' },
   arm: { x: 470, y: 230, w: 300, h: 124, title: 'KV260 CPU', sub: 'encode · decrypt' },
   fpga: { x: 470, y: 500, w: 300, h: 124, title: 'KV260 FPGA', sub: 'encryption hardware' },
   nic: { x: 760, y: 365, w: 190, h: 112, title: 'Ethernet', sub: 'TLS 1.3 link' },
@@ -58,7 +58,7 @@ function drawScene() {
   const m = el('feMerge', {}, f);
   el('feMergeNode', { in: 'b' }, m); el('feMergeNode', { in: 'SourceGraphic' }, m);
   // groups
-  // the touch screen shows the answers and the level, so it sits inside the KV260 box with the private key
+  // the owner screen (the KV260's monitor) shows the answers and the level, so it sits inside the KV260 box with the private key
   el('rect', { x: 20, y: 92, width: 845, height: 570, rx: 4, class: 'grp' });
   txt('KV260', { x: 845, y: 128, class: 'grp-label', 'text-anchor': 'end' });   // right: tags rise above ARM
   txt('Secret key and plaintext stay here', { x: 40, y: 645, class: 'grp-note' });

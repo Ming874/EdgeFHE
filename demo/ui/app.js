@@ -327,8 +327,8 @@ function renderMarks(run, view) {
     else if (run.refused) mark[1] = 'refused';
     else if (run.fatal) mark[1] = 'stopped';
     else {
-      const total = L.stageTimes(run).extra.gateway_total_ns;
-      mark[1] = typeof total === 'number' ? L.fmtDuration(total) : 'done';
+      const total = L.stageTimes(run, localMeasure(run)).extra.total_ns;
+      mark[1] = typeof total === 'number' ? `total ${L.fmtDuration(total)}` : 'done';
     }
     if (view.state === 'level') mark[2] = view.code;
     else if (view.state === 'boundary') mark[2] = `L${view.boundary[0]}/L${view.boundary[1]}`;
@@ -746,6 +746,7 @@ function renderStages(ctx) {
     });
     rows.push(tr);
   }
+  rows.push(...sumRows(ctx));
   const focused = document.activeElement && document.activeElement.closest
     ? document.activeElement.closest('#stage-body tr') : null;
   el.stageBody.replaceChildren(...rows);
@@ -755,6 +756,28 @@ function renderStages(ctx) {
     const again = state.rows.find((tr) => tr.dataset.stage === focused.dataset.stage);
     if (again) again.focus({ preventScroll: true });
   }
+}
+
+// Below stage 13: the client time that no stage owns, then the total, so the time column adds up to the total shown
+// in the step bar and next to the replay buttons. Shown once the run is over.
+function sumRows(ctx) {
+  const run = ctx.run;
+  if (!run || !L.runFinished(run) || run.refused) return [];
+  const x = ctx.times.extra;
+  const cell = (ns) => h('td', { className: 'st-time' }, h('b', { text: typeof ns === 'number' ? L.fmtDuration(ns) : '—' }));
+  const other = h('tr', { className: 'sum-other' },
+    h('td', { className: 'c-n' }),
+    h('td', { className: 'st-title-cell' }, h('span', { className: 'st-title', text: 'Client start-up and exit' }),
+      h('span', { className: 'st-note', text: 'between stages, no stage of its own' })),
+    h('td', { className: 'st-place', text: L.PLACES.ARM }),
+    h('td', {}),
+    cell(x.other_ns));
+  const scope = x.total_from === 1 ? 'stages 1–13' : 'stages 3–13 (form not sent from this screen)';
+  const total = h('tr', { className: 'sum-total' },
+    h('td', { className: 'c-n' }),
+    h('th', { attrs: { colspan: '3', scope: 'row' } }, 'Total', h('span', { className: 'st-note', text: `sum of the rows, ${scope}` })),
+    cell(x.total_ns));
+  return [other, total];
 }
 
 function pickStage(n) {
@@ -1017,9 +1040,10 @@ function renderTimer(run, active) {
   if (!run) el.timer.textContent = 'Not started';
   else if (run.refused) el.timer.textContent = 'Refused';
   else {
-    const total = L.stageTimes(run).extra.gateway_total_ns;
-    el.timer.textContent = typeof total === 'number'
-      ? `Total ${L.fmtDuration(total)}${isRehearsal() ? ' (PC rehearsal)' : ''}` : 'Finished';
+    const extra = L.stageTimes(run, localMeasure(run)).extra;
+    const scope = extra.total_from === 1 ? 'stages 1–13' : 'stages 3–13';
+    el.timer.textContent = typeof extra.total_ns === 'number'
+      ? `Total ${L.fmtDuration(extra.total_ns)} (${scope}${isRehearsal() ? ', PC rehearsal' : ''})` : 'Finished';
   }
 }
 

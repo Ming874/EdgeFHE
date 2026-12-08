@@ -67,7 +67,7 @@
 3. **容器內的閘道不得以 PID 1 執行。** FPGA 呼叫許可要求加密程式的父程序 PID 大於 1（[invoke_permit.hpp](../v8b_rev5/software/client/invoke_permit.hpp) 第 30 行），因此所有容器一律以 `docker run --init` 啟動。
 4. **只填寫虛構答案。** 任何人都不得在本展示中輸入真實個人的健康資料。閘道預設不保存任何私有紀錄（`retain_private: false`）；只有使用虛構答案的證據場次，才由擁有者操作人員依第 7.10 節開啟此設定。
 5. **板上動作只由人執行。** 載入 bitstream、`insmod` 與所有使用 FPGA 的指令都由擁有者操作人員親自輸入（[v8b_rev5/README.md](../v8b_rev5/README.md) 的使用原則第 4 點）；本目錄的工具不會自動執行這些動作。是否改由團隊授權的自動化執行，尚待團隊決定（第 15 節）。
-6. **每個序列埠同一時間只由一個程式開啟。** COM5（探針）只由證據主控台開啟；COM6（主控台）同一時間只由終端機、`board_files.py` 或擁有者橋接其中之一開啟。雲端電腦連接 COM6 期間，任何人都不得在主控台執行閘道的 `submit` 子指令：該指令會在主控台印出風險等級等擁有者資料。表單一律經擁有者畫面送出。`submit` 預設只印出公開事件（`EVT` 行）與結果標記；加上 `--owner-events` 時另印出答案、標準化值與分數等擁有者事件，此選項只供擁有者操作人員在 KV260 桌面的終端機上進行本機除錯，不得用於連接雲端電腦的主控台。
+6. **每個序列埠同一時間只由一個程式開啟。** COM5（探針）只由證據主控台開啟；COM6（主控台）同一時間只由終端機、`board_files.py`、`board_bringup.py`、展示頁（`flow_server.py --board-journal`）或擁有者橋接其中之一開啟。雲端電腦連接 COM6 期間，任何人都不得在主控台執行閘道的 `submit` 子指令：該指令會在主控台印出風險等級等擁有者資料。表單一律經擁有者畫面送出。`submit` 預設只印出公開事件（`EVT` 行）與結果標記；加上 `--owner-events` 時另印出答案、標準化值與分數等擁有者事件，此選項只供擁有者操作人員在 KV260 桌面的終端機上進行本機除錯，不得用於連接雲端電腦的主控台。
 7. **先封存，再使用金鑰紀錄。** 擷取檔的 SHA-256 先寫入 `capture.sha256` 並當場公開，之後才把 TLS 金鑰紀錄交給第三方驗證；板上虛構表單的揭露檔也只在封存之後取回。
 8. **金鑰、證據與實際設定檔都不進入 repository。** PKI 放在 `C:\EdgeFHE_demo\pki`，證據放在 `C:\EdgeFHE_evidence\<場次>`，閘道設定放在 `/etc/edgefhe-demo/gateway.json`。`C:\EdgeFHE_demo` 與 `C:\EdgeFHE_evidence` 在第一次寫入之前，必須依第 6.3.1 節設定為只允許目前使用者與 SYSTEM 存取。[.gitignore](.gitignore) 排除這些檔案類型；提交之前，操作人員應執行第 13 節的衛生檢查。
 9. **Python 一律以 `-B` 執行**（板上的閘道以 `-I -B` 執行）。任何程式都不得在 `v8b_rev5/` 內產生檔案；`v8b_rev5/` 的位元組一律不變，CDC 模型只存在於 repository 之外的疊加樹。
@@ -445,6 +445,8 @@ python -B demo\owner\owner_bridge.py --i-am-the-owner-laptop --transport serial:
 - 證據場次結束後，操作人員應停止橋接程式，並把主控台線改接回雲端電腦，才能執行第 9 節的 `fetch-public`。
 
 ## 8. 展示流程（A6、A8）
+
+展示當天從斷電到展示頁完全架起來的順序，以及把第 7.6 至 7.10 節與第 8.1 節串成一次執行的腳本（[pc/demo_up.ps1](pc/demo_up.ps1)、[pc/board_bringup.py](pc/board_bringup.py)），見 [BRINGUP.md](BRINGUP.md)。
 
 ### 8.1 啟動證據主控台
 
