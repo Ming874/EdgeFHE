@@ -177,7 +177,7 @@
 
 ### 2.9 研究計畫用的輸入（2026-12-18 整理）
 
-RESEARCH_PLAN 第 4 節的推導只引用本節與 2.1–2.4 的值。
+RESEARCH_PLAN 第 4 節的推導只引用本節、2.1–2.4 與 REFERENCES 的值。
 
 | 數字 | 條件 | 證據 |
 |---|---|---|
@@ -185,7 +185,7 @@ RESEARCH_PLAN 第 4 節的推導只引用本節與 2.1–2.4 的值。
 | V8b 規格程式：單核加密 8.56 ms、編碼 1.257 ms，增量 2.49 mJ；4 執行緒只加密每秒 452 個密文、增量 2.88 mJ；4 執行緒 client 全程（正規化、編碼、加密）每秒 387 個、增量 3.42 mJ | 規格程式，不是現成軟體 | `partition_summary.json` 的 `arm`、`arm4` |
 | PL 連續加密：k = 8 每秒 3,557 個、增量 0.276 mJ；k = 1 每秒 3,201 個、增量 0.257 mJ。k = 1 的 20 次檢查中位數為每秒 2,360 個（含每次檢查的開銷） | 切分場次；增量不隨 k 下降 | `partition_summary.json` 的 `pl`、`pl_table` |
 | 產品 client 的 ARM 端（rev4，有線網路，只作估計）：每密文正規化、編碼與加密 1.18–1.25 ms（PL 路徑，含等待 PL）；1 個結果密文的解密與解碼，滿 2,048 slot 為 2.82–2.86 ms、1 筆為 1.66–1.72 ms。這些是 3 lane 平行程式的牆鐘延遲，不是核心時間。規格程式的回程（解密 6.21、解碼 1.62、sigmoid 0.16 ms，合計 7.99 ms）每次都重算 NTT(s)，所以較慢 | rev4；ARM 程式在凍結樹內、rev5 未改，但未在 rev5 上重量 | `v8b_rev5/docs/reference_points/REFERENCE_POINTS.json`（`enc_ms`、`dec_ms`）；`partition_summary.json` 的 `batch_ms.v8b_arm` |
-| 產品 client 的系統層核心時間（rev4，PL 路徑，有線網路，含 TLS 與 SHA 摘要等額外工作）：每上傳密文 4.69 core-ms（4 特徵模型，每 4 個上傳密文回傳 1 個，643.6 ct/s，CPU 閒置 24.6%）、3.87 core-ms（10 特徵模型，每 10 個回傳 1 個）；以 a + b ÷ d 擬合約為 3.3 + 5.5 ÷ d ms。eth0 的中斷與 NET_RX／NET_TX 軟中斷全在同一顆核心（cpu3 軟中斷 59.8%），約 7–7.5 ms／MB | rev4；兩個時窗的吞吐部分受電腦端接收程式限制，不影響每密文核心時間的推算 | `v8b_rev5/evidence/rev4/s1_io_optimization_20261025_REVIEW.json` 的 `notes.windows.s1b_1_ai4i_pl_B`、`s1b_1_diabetes_pl_B`；`v8b_rev5/software/client/client.cpp:75-76` |
+| 產品 client 的系統層核心時間（rev4，PL 路徑，有線網路，含 TLS 與 SHA 摘要等額外工作）：每上傳密文 4.69 core-ms（4 特徵模型，每 4 個上傳密文回傳 1 個，643.6 ct/s，CPU 閒置 24.6%）、3.87 core-ms（10 特徵模型，每 10 個回傳 1 個）；以 a + b ÷ d 擬合約為 3.3 + 5.5 ÷ d ms。eth0 的中斷與 NET_RX／NET_TX 軟中斷全在同一顆核心（cpu3 軟中斷 59.8%、53.4%）：以上下行總位元組算約 7.5–8.1 ms／MB，以兩個時窗分解約為上傳 8.6、下載 3.5 ms／MB（`client.cpp` 的註解寫約 7 ms／MB）。單一 I/O（TLS）執行緒 79.3%、62.9%，即每上傳密文 1.23、1.035 ms，擬合約 0.9 + 1.3 ÷ d ms。三組擬合都只有兩個時窗 | rev4；兩個時窗的吞吐部分受電腦端接收程式限制，不影響每密文核心時間的推算 | `v8b_rev5/evidence/rev4/s1_io_optimization_20261025_REVIEW.json` 的 `notes.windows.s1b_1_ai4i_pl_B`、`s1b_1_diabetes_pl_B`（`process_cpu_pct`、`io_thread_cpu_pct`、`cpu_split_pct`）；`v8b_rev5/software/client/client.cpp:75-76` |
 | 編碼∥PL 共同執行：實測 ΔP 1.891 W（PL 每秒 3,225 個、編碼每秒 2,328 個）。加成預測以單核編碼增量 0.312 mJ 算為 1.618 W（低 14.4%），以 4 執行緒編碼增量 0.352 mJ 算為 1.711 W（低 9.5%）；差距約三分之一來自增量隨核心數上升 | 切分場次；兩個獨立程式同時執行 | `partition_summary.json` 的 `corun`、`arm.front`、`arm4.front`、`pl` |
 | 參考，不併入下一列：不接網路線的場次，待機預設 7.136 W、edgefhe2 7.716 W、V8b 7.934 W（各時窗末 10 秒）。預設狀態的時窗不穩定（CPU 約 16%；5 秒段依序 7.42、7.42、7.39、7.32、7.13、7.14 W），不符合 MEASUREMENT 第 1 節的待機時窗規則 | V8b − 預設約 0.80 W；edgefhe2 − 預設約 0.58 W。接線不同，不與接網路線的場次混用（2.8） | `enc_compare_20261123_143305` 的 `runs.json`（`idle` 時窗）與 `probe.csv` |
 | 接網路線的兩個場次，V8b 已載入 − 預設：以 `summary.json` 的待機值為 0.860／0.878 W；依時窗取法（V8b 取末 10 秒、預設只取頭或只取尾）為 0.82–0.92 W。V8b − PL 清空：依取用的時窗段落為 −3 至 +73 mW。V8b 時窗在載入驅動後約 0.2 秒開始、之前沒有負載；PL 清空時窗緊接在 5 分鐘負載之後；順序固定。「PL 清空」是板上的 `scripts/99_unload.sh`（不在 repo），只移除 overlay，不一定重新設定 fabric。所以電路本身的待機份額**無法由現有資料解析** | 見 2.8 | 10 輪與 3 輪場次的 `summary.json`、`probe.csv` |
@@ -354,10 +354,11 @@ RESEARCH_PLAN 第 4 節的推導只引用本節與 2.1–2.4 的值。
 | 2026-12-15 | 對外安全措辭一律為「128 位元等級的參數」；定下「三句不說」（3.3） |
 | 2026-12-18 | 舊簡報、會議筆記與報告筆記不再逐版保存。仍然有效的內容併入權威文件（本文件、`RESEARCH_PLAN.md`、`MEASUREMENT.md` 等），舊檔移出追蹤樹，由 git 歷史保留。這取代 2026-11-23「把舊簡報加入 repo」的決定 |
 | 2026-12-18 | 主訴定為成本地圖：client 端 CKKS 在邊緣 SoC 上的「速率 × 鏈路」成本，以及各情境的綁定資源。應用不是主要目標，健康風險閘道只是展示實例 |
-| 2026-12-18 | 研究計畫經三輪對抗審查（skeptic、red-team、simplifier 各三次）改為第 4 版。三輪都沒有推翻方向，但指出兩個預期成果比原本寫的窄：(1) 現有資料只支持「V8b 已載入比預設高 0.80–0.88 W」（第 5 版改為接網路線的 0.82–0.92 W，見 2.9），電路與平台設定的份額無法解析，改由 E1 查證；(2) 多數容量上限由算術決定，只有 round-trip 需要實測，所以「瓶頸遷移」不再是主要成果。主要貢獻定為量測本身（缺口 1）。動機改為擁有者外包儲存與深度 1 分析、雲端半誠實；2-limb、suspend、鏈路限速實驗移出；新增端到端工具規格與板子隔離規則（MEASUREMENT 第 8 節） |
+| 2026-12-18 | 研究計畫經三輪對抗審查（skeptic、red-team、simplifier 各三次）改為第 4 版。三輪都沒有推翻方向，但指出兩個預期成果比原本寫的窄：(1) 現有資料只支持「V8b 已載入比預設高 0.80–0.88 W」（第 5 版改為接網路線的 0.82–0.92 W，見 2.9），電路與平台設定的份額無法解析，改由 E1 查證；(2) 多數容量上限由算術決定，只有 round-trip 需要實測（第 7 版改為 PL client 在 GbE 上的綁定資源都要實測，見下），所以「瓶頸遷移」不再是主要成果。主要貢獻定為量測本身（缺口 1）。動機改為擁有者外包儲存與深度 1 分析、雲端半誠實；2-limb、suspend、鏈路限速實驗移出；新增端到端工具規格與板子隔離規則（MEASUREMENT 第 8 節） |
 | 2026-12-18 | 研究計畫經第 4 輪對抗審查改為第 5 版（commit `527ea1d`，方向未變；變更見該 commit 訊息） |
 | 2026-12-18 | 研究計畫經第 5 輪對抗審查改為第 6 版（commit `4065498`，方向未變；變更見該 commit 訊息） |
-| 2026-12-18 | 研究計畫經第 6 輪對抗審查改為第 7 版（方向未變）。rev4 的系統層實測顯示，產品 client 每上傳密文的核心時間是牆鐘延遲的約 2 倍，且網卡軟中斷集中在一顆核心，所以 round-trip（含展示的 d = 4）預期由 ARM 綁住，只上傳時 ARM、軟中斷核心與鏈路的容量相近；結果 (2) 改為實測 PL client 在 GbE 上的綁定資源。V8b 的卸載程序改以板上 `99_unload.sh` 的實際步驟為準（含移除 AFI、DMA provider、proxy 三個 overlay），P1 先抄進 repo；第 6 版自行寫的三步卸載作廢 |
+| 2026-12-18 | 研究計畫經第 6 輪對抗審查改為第 7 版（commit `9a3aba6`，方向未變）。核心時間改用 rev4 系統層實測，不用牆鐘延遲；V8b 的卸載程序改以板上 `99_unload.sh` 為準，第 6 版自行寫的三步卸載作廢 |
+| 2026-12-18 | 研究計畫經第 7 輪對抗審查改為第 8 版（方向未變）。「綁住」改為各資源分開判定，軟中斷核心只看 softirq 與 irq 佔比（第 7 版的「最忙的單一 CPU」在 ARM 飽和時必然 ≥ 90%，無法檢驗）；rev4 的單一 I/O（TLS）執行緒列為第四個相近的資源，結果 (2) 改為報告 PL 飽和時各資源的實測使用率；E4 拿掉 online 核心數與比值 1.3 的點；E1 分開報告冷開機與卸載後的預設；場次包裝程式的自動化授權記在本節 |
 | 2026-12-18 | **`v8b_rev5/` 內不做依賴升版**：2026-12-07 的 minimatch 升版（`e5a6f6d`，經 PR #17 合併）改了凍結的 `v8b_rev5/software/frontend/package-lock.json`，使 `v8b_rev5/tools/verify_repo.py` 印出 `REPO_VERIFY_FAIL`，展示的 A1 離線檢查無法通過。該檔已還原成 2026-11-17 的凍結版本（commit `31371b6`），`verify_repo.py` 重新印出 `REPO_VERIFY_PASS 281 []`。dependabot PR #20（cross-spawn）關閉、不合併；`.github/dependabot.yml` 忽略 `/v8b_rev5/software/frontend`；之後任何針對 `v8b_rev5/` 的安全更新 PR 一律關閉。minimatch 與 cross-spawn 都是建置時的開發依賴，因此接受這個風險 |
 | 2026-12-18 | 未追蹤檔的去向：`docs/demo_script/` 移到 `demo/script/` 並提交；12-15 報告說明併入本文件，原檔移到 `local/archive/`；12/15 簡報與根目錄兩份展示 PDF 移到 `local/`；`.claude/` 與 `.pytest_cache/` 加進 `.gitignore` 與 `tools/inventory.py` 的略過清單 |
 | 2026-12-18 | rev6 候選與切分模型 v0.1 從 `docs/notes/` 整夾搬到 `analysis/`（`analysis/README.md`）；`docs/notes/`、`docs/slides/` 與兩份舊報告（V4 進度分析、PUF 深度分析）移出追蹤樹，由 git 歷史保留 |
@@ -375,7 +376,7 @@ RESEARCH_PLAN 第 4 節的推導只引用本節與 2.1–2.4 的值。
 | 主控台 | USB 序列埠，115200 |
 | `/lib/firmware/xilinx` 內的 app | `edgefhe`（v1，單次測試）、`edgefhe2`、`edgefhe-v8b-r5`、`k26-starter-kits`（預設） |
 | 家目錄的板上程式 | `~/board`、`~/board_v2`、`~/edgefhe-v8b-r5`（V8b 板上套件），三者都不在 repo 中。repo 的 V5 程式（`~/Grad`）已不在板上 |
-| 量測用程式 | OpenFHE 1.5.1 裝在 `~/.local/openfhe-v1.5.1`（依 `v8b_rev5/docs/DEPENDENCIES_zh-TW.md`，commit `1306d14`）。這份同時是展示 client 的執行期依賴（以 RPATH 載入），不得重建或覆蓋；NATIVEOPT 等其他建置裝到另一個 prefix（MEASUREMENT 第 8 節）。它的函式庫與 `~/edgefhe-demo/pki/*` 的基準 sha256 尚未記錄（RESEARCH_PLAN P1 ②，記錄後寫在本列）。`~/openfhe_bench`（來自 `energy_probe/openfhe_bench/`）；`~/edgefhe_power`（`edgefhe2` 持續加密）；`~/partition` 與 `~/EdgeFHE_repo`（切分量測，見 `energy_probe/kv260/partition/README.md:14-20`） |
+| 量測用程式 | OpenFHE 1.5.1 裝在 `~/.local/openfhe-v1.5.1`（依 `v8b_rev5/docs/DEPENDENCIES_zh-TW.md`，commit `1306d14`）。這份同時是展示 client 的執行期依賴（以 RPATH 載入），不得重建或覆蓋；NATIVEOPT 等其他建置裝到另一個 prefix（MEASUREMENT 第 8 節）。它的函式庫與 `~/edgefhe-demo/pki/` 的 `ca.pem`、`client.pem`、`server.pin` 的基準 sha256，以及 kernel 套件清單（`uname -r`、`dpkg-query -W 'linux-image*'`）尚未記錄（`client.key` 不記雜湊，見 MEASUREMENT 第 8 節）（RESEARCH_PLAN P1 ②，記錄後寫在本列）。`~/openfhe_bench`（來自 `energy_probe/openfhe_bench/`）；`~/edgefhe_power`（`edgefhe2` 持續加密）；`~/partition` 與 `~/EdgeFHE_repo`（切分量測，見 `energy_probe/kv260/partition/README.md:14-20`） |
 | 板子狀態與功率 | 預設狀態約 8.06 W；載入 V8b 後 8.923 W；PL 清空後 8.891 W（接乙太網路，2.1、2.8）。兩種量測狀態比預設高約 0.83 W，原因未確認 |
 | sudo | 認證在主控台登出後失效；需要 sudo 的步驟在前景執行，背景工作只做不需 sudo 的部分 |
 | 有線網路 | 使用另建的 NetworkManager 設定，開機不自動啟用；重開機後回到原本的自動設定 |
