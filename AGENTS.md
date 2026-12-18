@@ -21,7 +21,7 @@
 
 - 不新增日期筆記（`docs/notes/2026-xx-xx_*.md`），也不把每一版簡報放進 repository。新的發現依性質寫進既有文件：
   - 數字、勘誤、決定、待辦寫進 STATUS；
-  - 方向、實驗、轉向條件寫進 RESEARCH_PLAN；
+  - 方向、實驗、推翻條件寫進 RESEARCH_PLAN；
   - 文獻寫進 REFERENCES；
   - 量測規則寫進 MEASUREMENT。
 - 2026-12-18 以前的會議筆記與簡報已併入上述文件，原檔留在 git 歷史中。

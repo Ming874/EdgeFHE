@@ -18,7 +18,7 @@ EdgeFHE 在一塊 AMD Kria KV260（`xck26-sfvc784-2LV-c`）上實作 CKKS 同態
 
 詳見 [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md)。
 
-**English:** EdgeFHE runs the client side of RNS-CKKS public-key encryption on an AMD Kria KV260. The current design, V8b rev5, places the whole encryption in programmable logic and leaves encoding and networking to the ARM cores; the cloud only ever sees ciphertexts. The research goal is a measured cost map of client-side CKKS over workload rate and uplink type, plus a validated per-stage model of how the bottleneck moves once encryption is offloaded.
+**English:** EdgeFHE runs the client side of RNS-CKKS public-key encryption on an AMD Kria KV260. The current design, V8b rev5, places the whole encryption in programmable logic and leaves encoding and networking to the ARM cores; the cloud only ever sees ciphertexts. The research goal is an externally metered, whole-board measurement of hardware-accelerated client-side CKKS encryption against the strongest tuned software on the same board: at what workload rate offloading pays off in energy and CPU cores, what sets that rate, and a rate × link cost map from a linear model validated on held-out rate points.
 
 **使用前先記住四件事 / Ground rules**
 
