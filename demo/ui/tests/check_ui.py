@@ -33,7 +33,8 @@ CSP = "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src '
 SVG_NS_LINE = "const SVG_NS = 'http://www.w3.org/2000/svg';"
 TITLE = 'Diabetes Risk Inference with Homomorphic Encryption on the KV260'
 REQUIRED = {
-    'index.html': (TITLE, 'Compare with the cloud screen and Wireshark', 'Who holds what', 'What the cloud sees',
+    'index.html': (TITLE, 'Compare 4.3 with tab 6 “Proof” on the cloud screen', 'Upload fingerprint (SHA-256)',
+                   'Return fingerprint (SHA-256)', 'Who holds what', 'What the cloud sees',
                    'Example respondent <span class="aside">(fictional)</span>',
                    'it holds no CKKS key and cannot decrypt'),
     'lib.mjs': ("plain: { label: 'Plaintext'", "chip: { label: 'Plaintext (on-chip DMA)'", "cipher: { label: 'Ciphertext'",
