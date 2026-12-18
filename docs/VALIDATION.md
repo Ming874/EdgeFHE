@@ -1,5 +1,7 @@
 # 驗證與證據 / Validation and evidence
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](STATUS.md)。
+
 本頁列出哪些已驗證、在電腦或 KV260 實板驗證、證據在哪個檔案（截至 2026-10-14）。證據綁定當時的原始碼、編譯器、kernel、開機與 bitstream；任一項改變就要新證據，PASS 不轉移。
 
 **2026-10-14**：V5 首次上板，部署關卡、op2 實板一致性（V4 數學 ↔ PL，範圍見 [4.3](#43-涵蓋範圍--coverage)）與階段 2 最佳化 ARM-only 對 ARM＋FPGA 比較完成；同日再測平行編碼，並把每次 FPGA 呼叫拆開量測（[5.1、5.2](#51-平行編碼再測--stage-2-with-parallel-encode)）；G07、G08、G12 仍部分完成。入口：[README](../README.md)。

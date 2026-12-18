@@ -1,5 +1,12 @@
 # EdgeFHE 期末展示操作手冊：KV260 加密推論與第三方封包證據
 
+> **本手冊怎麼讀**（章節號由程式與測試引用，只增不改）
+> - 第一次準備（只做一次）：第 6 節（電腦上的準備與演練）→ 第 7 節（板上準備）。
+> - 展示當天：照 [BRINGUP.md](BRINGUP.md) 執行，它把第 7.6–7.10 節與第 8.1 節串成一支腳本；展示流程與解說重點見第 8 節。
+> - 展示之後：第 9 節（封存與驗證）、第 12 節（收尾與金鑰銷毀）、第 13 節（提交前的衛生檢查）。
+> - 出現停止代碼：第 14 節。信任邊界與必須遵守的規則：第 1、3 節。目錄：第 4 節。
+> - 講稿原始檔在 [script/](script/)；可引用的數字與條件見 [docs/STATUS.md](../docs/STATUS.md)。
+
 本手冊是期末展示的操作依據。展示情境為糖尿病風險評估：填答者在 KV260 的擁有者畫面填寫四個欄位（自評健康狀況、高血壓、BMI、年齡層）；KV260 在 ARM 上完成標準化與 CKKS 編碼，並以 FPGA（PL）完成公鑰加密；只有密文經 TLS 1.3（雙向認證與雙向憑證釘選）通過路由器送到扮演雲端的電腦；雲端電腦沒有任何 CKKS 金鑰，無法解密，只在密文上計算仿射分數並回傳密文；KV260 解密後只顯示風險等級。雲端電腦以 Wireshark 擷取的封包作為第三方可檢驗的證據，證明網路上只出現密文。
 
 > 本展示為研究用途，並非醫療診斷。擁有者畫面只顯示風險等級，不顯示機率。所有場次只能填寫虛構答案；本原型未經正式的密碼稽核（[v8b_rev5/SECURITY.md](../v8b_rev5/SECURITY.md)）。
@@ -66,7 +73,7 @@
    - PC 演練的手動模式以 Ctrl+C 或 `docker stop -t 120 <容器名稱>` 停止；Docker 預設的 10 秒期限可能強制終止執行中的表單。
 3. **容器內的閘道不得以 PID 1 執行。** FPGA 呼叫許可要求加密程式的父程序 PID 大於 1（[invoke_permit.hpp](../v8b_rev5/software/client/invoke_permit.hpp) 第 30 行），因此所有容器一律以 `docker run --init` 啟動。
 4. **只填寫虛構答案。** 任何人都不得在本展示中輸入真實個人的健康資料。閘道預設不保存任何私有紀錄（`retain_private: false`）；只有使用虛構答案的證據場次，才由擁有者操作人員依第 7.10 節開啟此設定。
-5. **板上動作只由人執行。** 載入 bitstream、`insmod` 與所有使用 FPGA 的指令都由擁有者操作人員親自輸入（[v8b_rev5/README.md](../v8b_rev5/README.md) 的使用原則第 4 點）；本目錄的工具不會自動執行這些動作。是否改由團隊授權的自動化執行，尚待團隊決定（第 15 節）。
+5. **板上動作只由人執行。** 載入 bitstream、`insmod` 與所有使用 FPGA 的指令都由擁有者操作人員親自輸入（[v8b_rev5/README.md](../v8b_rev5/README.md) 的使用原則第 4 點）；唯一的例外是 [pc/demo_up.ps1](pc/demo_up.ps1)：操作人員每次輸入 `YES` 授權後，它經 `pc/board_bringup.py --load-pl` 代為執行第 7.8 節的指令與第 7.9 節的預檢。此做法與授權範圍已於 2026-12-01 決定（[BRINGUP.md](BRINGUP.md) 第 11 節；第 15 節第 6 項）。本目錄的其他工具不會自動執行這些動作。
 6. **每個序列埠同一時間只由一個程式開啟。** COM5（探針）只由證據主控台開啟；COM6（主控台）同一時間只由終端機、`board_files.py`、`board_bringup.py`、展示頁（`flow_server.py --board-journal`）或擁有者橋接其中之一開啟。雲端電腦連接 COM6 期間，任何人都不得在主控台執行閘道的 `submit` 子指令：該指令會在主控台印出風險等級等擁有者資料。表單一律經擁有者畫面送出。`submit` 預設只印出公開事件（`EVT` 行）與結果標記；加上 `--owner-events` 時另印出答案、標準化值與分數等擁有者事件，此選項只供擁有者操作人員在 KV260 桌面的終端機上進行本機除錯，不得用於連接雲端電腦的主控台。
 7. **先封存，再使用金鑰紀錄。** 擷取檔的 SHA-256 先寫入 `capture.sha256` 並當場公開，之後才把 TLS 金鑰紀錄交給第三方驗證；板上虛構表單的揭露檔也只在封存之後取回。
 8. **金鑰、證據與實際設定檔都不進入 repository。** PKI 放在 `C:\EdgeFHE_demo\pki`，證據放在 `C:\EdgeFHE_evidence\<場次>`，閘道設定放在 `/etc/edgefhe-demo/gateway.json`。`C:\EdgeFHE_demo` 與 `C:\EdgeFHE_evidence` 在第一次寫入之前，必須依第 6.3.1 節設定為只允許目前使用者與 SYSTEM 存取。[.gitignore](.gitignore) 排除這些檔案類型；提交之前，操作人員應執行第 13 節的衛生檢查。
@@ -80,14 +87,16 @@
 | [overlay/](overlay/) | 在 repository 之外建立疊加樹：`v8b_rev5/` 加上一行 CDC 目錄項與模型檔，以 `staged_tree_id` 識別 | `make_overlay.py` |
 | [edge/](edge/) | KV260 閘道（以 root 執行）：表單驗證、加鹽承諾、呼叫許可、加密程式、清除、公開紀錄與 HTTP API | `edgefhe_gateway.py` |
 | [ui/](ui/) | 擁有者畫面（英文、論文樣式）：四個步驟分頁 1 Input、2 Encryption（13 個階段）、3 Result、4 Evidence（雲端看得到／看不到、誰持有什麼、公開指紋） | `dev_server.py`（開發用） |
+| [flow/](flow/) | 雲端電腦上的 8790 展示頁：資料流向動畫與雲端證據圖表，資料轉送自證據主控台（8765）；展示當天觀眾看的主畫面（BRINGUP 第 4、5 節） | `flow_server.py` |
 | [owner/](owner/) | 擁有者筆電的序列橋接與板上的序列中繼（備援） | `owner_bridge.py` |
-| [pc/](pc/) | 經主控台傳送檔案、CSR 往返簽發、封存後取回板上的公開紀錄 | `board_files.py` |
+| [pc/](pc/) | 經主控台傳送檔案、CSR 往返簽發、封存後取回板上的公開紀錄；展示當天的一鍵啟動與板上啟動（[BRINGUP.md](BRINGUP.md)） | `board_files.py`、`demo_up.ps1`、`board_bringup.py` |
 | [pki/](pki/) | 示範 PKI：ECDSA P-256、DNS SAN `edgefhe-cloud` 與 `edgefhe-kv260`、有效期間 2020-01-01 至 2027-12-31 | `make_demo_pki.sh` |
 | [cloud/](cloud/) | 雲端映像、示範專用的 TLS 金鑰紀錄墊片、伺服器啟動程式、迴路演練 | `Dockerfile`、`run_server.sh` |
 | [sim/](sim/) | PC 端完整演練映像（以 PL 位元精確軟體模型取代 FPGA） | `rehearse_form.sh` |
 | [evidence/](evidence/) | Wireshark 解析器、驗證程式（驗證項目 G0–G11）、封存與報告 | `efhe_seal.py`、`efhe_verify.py` |
 | [console/](console/) | 雲端電腦上的證據主控台 | `evidence_console.py` |
 | [tests/](tests/) | 整個 `demo/` 的衛生檢查 | `test_hygiene.py` |
+| [script/](script/) | 期末展示講稿的原始檔（HTML）、輸出 PDF 的程式、產生標註截圖的程式與截圖 `shots/`。兩支程式需要 Playwright（`render.py` 另需 pypdf）與本機的 Chrome，只在講者的 Windows 電腦執行；輸出的 PDF 一律寫到 `local/`，不進 repository | `render.py`、`make_shots.py` |
 
 ## 5. 階段驗收
 
@@ -555,7 +564,7 @@ Wireshark 畫面只供現場說明；第三方驗證一律以 dumpcap 寫出並�
 sudo python3 -I -B /opt/edgefhe-demo/edge/edgefhe_gateway.py throughput --config /etc/edgefhe-demo/gateway.json --seconds 30
 ```
 
-輸出為 `GATEWAY_THROUGHPUT_PASS backend=pl records_per_s=… rows=2048 … mode=pipeline slots=8 inflight=8`。解說人員可將本視窗的每秒筆數與每焦耳筆數，與團隊脈絡文件第 8 節（[2026-11-23_team_context.md](../docs/notes/2026-11-23_team_context.md)）的比較結果並列；兩者的量測範圍不同：本視窗包含 TLS、網路與雲端計算，第 8 節只涵蓋加密步驟。單筆表單的能耗增量接近探針的雜訊（10 Hz、整板閒置約 9 W），因此畫面一律以「≈」標示。
+輸出為 `GATEWAY_THROUGHPUT_PASS backend=pl records_per_s=… rows=2048 … mode=pipeline slots=8 inflight=8`。解說人員可將本視窗的每秒筆數與每焦耳筆數，與 [docs/STATUS.md](../docs/STATUS.md) 第 2 節的量測結果並列；兩者的量測範圍不同：本視窗包含 TLS、網路與雲端計算，STATUS 的數字只涵蓋加密（第 2.1 節）或加密上行路徑（第 2.3 節）。單筆表單的能耗增量接近探針的雜訊（10 Hz、整板閒置約 9 W），因此畫面一律以「≈」標示。
 
 ## 11. 故障演練與完整演練（A9）
 
@@ -694,13 +703,13 @@ python -B v8b_rev5\tools\verify_repo.py      # REPO_VERIFY_PASS 281 []
 - 投影：擁有者畫面與雲端畫面是兩個獨立的影像來源。
 - 帳號：主控台與 sudo 的密碼由操作人員親自輸入；`KV_PW` 只設定在當次的 PowerShell 工作階段，不寫入任何檔案。
 
-尚待團隊決定的事項：
+尚待團隊決定的事項（已決定的項目標明日期，編號不變）：
 
 1. 風險等級的切點與名稱，以及測試資料觀察比例的呈現方式：目前的提案以類別平衡模型的 sigmoid 值 0.30、0.50、0.70 為切點（logit −0.8473、0、+0.8473；此值不是校準過的機率，畫面也不顯示），名稱為較低、中低、中高、較高。擁有者畫面一律只顯示風險等級，不顯示機率。各等級在測試資料中的觀察比例若出現在畫面上，必須標示為資料集統計（測試資料中同一等級群體的比例），不是填答者本人罹患糖尿病的機率，也不是診斷；目前擁有者畫面在結果卡上顯示此比例，並附「資料集統計」標籤與上述說明。團隊尚須決定此比例保留在結果卡，或只顯示在「技術細節」中。變更切點時，操作人員以 `python -I -B demo\model\convert_cdc_to_v8b.py --repo . --levels --write` 重新計算（需要本機的資料切分），再重新執行第 6 節。
-2. TLS 金鑰紀錄的保存：[團隊脈絡文件](../docs/notes/2026-11-23_team_context.md)載明金鑰紀錄只用於展示、結束後刪除；然而第三方必須取得金鑰紀錄，才能重新驗證 G2 至 G8。本手冊建議只在封存後、只含虛構答案的證據資料夾內保存，並於最後一場展示結束後銷毀所有私鑰與其他金鑰紀錄副本（第 12 節）。
+2. TLS 金鑰紀錄的保存：團隊已決定金鑰紀錄只用於展示、結束後刪除（2026-11-23，決策紀錄見 [docs/STATUS.md](../docs/STATUS.md) 第 5 節）；然而第三方必須取得金鑰紀錄，才能重新驗證 G2 至 G8。本手冊建議只在封存後、只含虛構答案的證據資料夾內保存，並於最後一場展示結束後銷毀所有私鑰與其他金鑰紀錄副本（第 12 節）。
 3. `retain_private` 的設定：本手冊的預設值為 `false`，閘道不保存任何私有紀錄；只有使用虛構答案的證據場次，才由擁有者操作人員依第 7.10 節開啟。團隊尚須決定：證據場次是否開啟此設定（開啟才能以揭露檔完成 G7、G9 與 G10 並得到 `EFHE_EVIDENCE_PASS`；不開啟時，這三項為 `INCOMPLETE`），以及取回的揭露檔是否隨證據資料夾長期保存。
-4. 擁有者畫面的模式：KV260 桌面（第 7.10 節）或擁有者筆電（第 7.11 節），依第 7.1 節的檢查結果決定。
+4. 擁有者畫面的模式：**已決定（2026-12-01，[BRINGUP.md](BRINGUP.md) 第 1、4 節）**：KV260 開機自動登入桌面，擁有者表單在 KV260 螢幕上全螢幕顯示（第 7.10 節）；擁有者筆電（第 7.11 節）保留為備援。
 5. 觀察者的人選：G11 需要一位以鏡像交換器另行擷取封包的觀察者，本團隊建議由團隊以外的人員擔任。沒有觀察者時，雲端電腦同時是擷取者與金鑰紀錄的持有者，`report.html` 與簡報都必須載明此限制。
-6. PL 的啟動方式：本手冊的做法是由擁有者操作人員在 KV260 主控台親自輸入第 7.8 節的每一行指令（載入 bitstream、`insmod`、持續加密檢查與自我測試），符合 [v8b_rev5/README.md](../v8b_rev5/README.md) 使用原則第 4 點；本目錄的工具不會自動執行這些動作。團隊若改為授權自動化執行，應事先以書面記錄授權的範圍（哪些指令、由誰啟動、由誰在場監督）；自動化同樣不得對執行中的加密程式送出訊號（第 3 節第 2 點）。
+6. PL 的啟動方式：**已決定（2026-12-01，[BRINGUP.md](BRINGUP.md) 第 11 節）**：由 `pc/demo_up.ps1` 代為執行第 7.8 節的四行指令（載入 bitstream、`insmod`、持續加密檢查與自我測試）與第 7.9 節的預檢，每次執行都由操作人員輸入 `YES` 授權；授權範圍記錄在 BRINGUP 第 11 節。操作人員仍可在 KV260 主控台親自輸入第 7.8 節的每一行指令（[v8b_rev5/README.md](../v8b_rev5/README.md) 使用原則第 4 點）。自動化同樣不得對執行中的加密程式送出訊號（第 3 節第 2 點）。
 7. 揭露檔、私有紀錄與執行紀錄的範圍：目前的 `disclose` 接受任何仍保存的私有紀錄，並一律在揭露檔中標示 `fictional: true`；閘道不檢查答案是否為虛構。團隊尚須決定三件事：(a) `disclose` 是否拒絕與預設表單（第 8.3 節）不同的答案，除非操作人員另加 `--confirm-fictional`（若採用，PC 演練的 `drive_presets.py --disclose` 須同步調整）；(b) 私有紀錄是否縮減為 G9 與 G10 所需的欄位（鹽值、承諾所依據的 canonical JSON、`logit_ckks`、請求與回應的雜湊），不再保存 CSV、標準化值、各特徵的貢獻、明文分數與等級；(c) 閘道是否在 `wiped` 事件之後自記憶體移除該筆表單的擁有者事件，或擁有者畫面是否只顯示本頁送出的表單（第 7.10 節）。決定之前，所有場次只填寫虛構答案，證據場次以外一律維持 `retain_private: false`。
 8. 畫面上的模型識別碼與報告格式名稱：擁有者畫面顯示「CDC 糖尿病・63cee36f」，證據主控台的「解開 TLS 之後」面板顯示模型名稱 `cdc-diabetes-lr4-v1` 與 model_id 的前 16 個十六進位字元，`report.html` 的頁尾顯示「報告結構版本 edgefhe.demo.verify-report.v1」。這些是識別碼，不是版本之間的比較；團隊尚須決定是否在各畫面統一為「CDC 糖尿病模型（SHA-256 63cee36f…）」，並把報告頁尾改為「報告格式」。

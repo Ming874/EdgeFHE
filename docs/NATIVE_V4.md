@@ -1,5 +1,7 @@
 # V4 原生 CKKS 候選 / Native V4 CKKS candidate
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](STATUS.md)。
+
 V4＝C++17 原生 CKKS client 數學＋只收密文、可接任意輸入的 mTLS 服務。**只在主機(x86_64 WSL)與本機 loopback 驗收**；未以 V4 身分上 KV260、不宣稱安全位元數、`formal_release=false`。
 
 版本 `edgefhe-native-ckks-v4-s29-candidate-3`(2026-10-07)、profile `edgefhe-functional-sparse-n4096-v4-s29`、狀態 `LOCAL_CPU_AND_LOOPBACK_ACCEPTED_CANDIDATE_NOT_BOARD_OR_SECURITY_RELEASE`。逐檔說明、數學契約、最佳化與兩機設定見 [native_ckks README](../software/native_ckks/README.md)；[NATIVE_CANDIDATE.json](../release/NATIVE_CANDIDATE.json) 以 SHA-256 鎖定 16 個來源與 15 份收據。

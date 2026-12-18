@@ -1,5 +1,7 @@
 # 兩組對照 / Group A vs group B comparison
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](STATUS.md)。本頁「4 核 CPU 比 FPGA 快」的結論只適用 V5（PL 只做多項式乘法）；V8b 已把整段加密放進 PL。
+
 **一句話**：同一份 CDC 測試資料、同一個模型、同一組金鑰與參數、同一段計時，只換「多項式乘法由誰算」——**組 A 純軟體**（KV260 的 ARM 四核心，`CpuBackend`）對上**組 B 軟硬體協同**（ARM＋FPGA，經 DMA 的 `FpgaBackend`）——回答 FPGA 在什麼條件下值得用：快多少、代價多少、從多長的資料流開始划算。
 
 **狀態（2026-10-14）**：階段 0（主機檢查）完成；第一次上板，部署 gates（A 只缺不需要的 cmake、C–G 通過，B 改用預編譯模組）、CPU↔FPGA 實板一致性、階段 2 完整 A/B 量測都已完成。**結論：用目前的 FPGA 介面，4 核 CPU（組 A）比 FPGA（組 B）快——單批延遲 60.5 vs 93.0 ms、吞吐量 58,558 vs 36,138 筆/秒；每次 FPGA 呼叫 4.7 ms 裡 DMA＋PL 只占 0.54 ms，瓶頸在呼叫的額外負擔。** 詳見[實板對照結果](#實板對照結果--board-results)。

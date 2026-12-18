@@ -1,5 +1,7 @@
 # 標準 OpenFHE C++ client 對照 / Standard OpenFHE client baseline
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](../../docs/STATUS.md)。2026-11-23 能耗比較用的 OpenFHE 程式是 `energy_probe/openfhe_bench/openfhe_sustain.cpp`（參數相同，在板上只量加密），不是本程式。
+
 這個獨立 C++ benchmark呼叫 OpenFHE 的 canonical encoding、KeyGen、Encrypt、plaintext-affine、Decrypt／Decode。**CPU-only，不開啟DMA、不連線開發板，不把其安全參數或ciphertext格式說成固定PL已相容。**
 
 參數：N=4096、2048 slots、`ScalingModSize=29`、`FirstModSize=30`、depth=2、`UNIFORM_TERNARY`、`BV`、`FIXEDMANUAL`、library `HEStd_128_classic` selection。三個moduli由OpenFHE生成；本機1.5.1實際為 `1073692673,536813569,536903681`，與EdgeFHE固定PL不同。Configured security selection不是本專案的新安全認證。

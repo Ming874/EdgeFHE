@@ -1,6 +1,6 @@
 # 探針實測資料（2026-11-23）
 
-每個資料夾是一次量測場次，由 [../kv260/](../kv260/README.md) 或 [../pc/](../pc/probe_log.py) 的工具產生。`probe.csv` 是探針每 0.1 秒一筆的原始紀錄（`host_s,t_ms,V,I_mA,P_mW,E_J`），`runs.json` 是每一輪的時間、主控台輸出與探針回傳的結果，其他檔案由分析程式產生。探針未經參考儀器校正（K = 1），引用前請先讀[團隊脈絡文件](../../docs/notes/2026-11-23_team_context.md)的引用規則。
+每個資料夾是一次量測場次，由 [../kv260/](../kv260/README.md) 或 [../pc/](../pc/probe_log.py) 的工具產生。`probe.csv` 是探針每 0.1 秒一筆的原始紀錄（`host_s,t_ms,V,I_mA,P_mW,E_J`），`runs.json` 是每一輪的時間、主控台輸出與探針回傳的結果，其他檔案由分析程式產生。探針未經參考儀器校正（K = 1），引用前請先讀 [docs/MEASUREMENT.md](../../docs/MEASUREMENT.md) 的引用規則（第 1、2 節）；可引用的數字見 [docs/STATUS.md](../../docs/STATUS.md) 第 2 節。
 
 | 資料 | 內容 | 產生工具 |
 |---|---|---|

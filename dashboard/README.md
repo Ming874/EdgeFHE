@@ -1,5 +1,7 @@
 # 模型監控頁面（Next.js）
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](../docs/STATUS.md)。本頁是 V5 時期的本機頁，展示畫面是 `demo/ui/` 與 `demo/flow/`；CI 仍會建置它。
+
 顯示資料集、特徵挑選、模型參數與系統限制檢查、驗證與測試表現（ROC、混淆矩陣），以及 CKKS 加密推論和明文的比對結果。
 
 資料直接讀取 `../data/cdc_diabetes/manifest.json` 和 `../training/outputs/*.json`，每次請求都重新讀檔。最下方的兩組對照（組 A 純軟體 vs 組 B FPGA）讀 `../results/` 底下最新的 `comparison*.json`，並標明是實板還是模擬裝置。重跑 `train.py` 或 `ckks_check.py` 之後，頁面每 10 秒會自動更新，也可以手動關閉自動更新。某份結果還沒產生時，頁面會顯示要執行的指令。
@@ -9,7 +11,7 @@
 需要 Node.js 20.9 以上（目前用 Node 26 測試過）。
 
 ```bash
-cd C:/GitHub/Grad/dashboard
+cd dashboard       # 從 repository 根目錄
 npm install
 npm run dev        # 開發模式：http://localhost:3000
 # 或

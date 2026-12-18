@@ -1,5 +1,7 @@
 # 上板結果 / Board results
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](../docs/STATUS.md)。本資料夾是 2026-10-14 V5 首次上板的證據，不手改；V8b 時期的量測資料在 [energy_probe/data/](../energy_probe/data/README.md)。
+
 每次上板一個資料夾，裡面放板上 `build/comparison/`、`build/trace/` 的輸出與關卡紀錄，再加一份 `NOTE.md` 說明這次做了什麼。
 
 | 資料夾 | 內容 |

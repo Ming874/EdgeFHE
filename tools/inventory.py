@@ -8,7 +8,8 @@ verify_repository.py, so both agree on the same file set. Standard library only.
 import os
 from pathlib import Path, PurePosixPath
 
-SKIP_DIRS = {'.git', 'build', 'local', '__pycache__', 'node_modules', '.next', '.Xil', '.vscode'}
+SKIP_DIRS = {'.git', 'build', 'local', '__pycache__', 'node_modules', '.next', '.Xil', '.vscode',
+             '.claude', '.pytest_cache'}
 SKIP_SUFFIXES = {'.pyc', '.tsbuildinfo', '.jou', '.str'}
 SKIP_FILES = {'BUNDLE_MANIFEST.json'}  # left at the root when a board bundle is extracted
 EVIDENCE_LOGS = ('release/native_v4/', 'results/')  # receipts and board logs are kept

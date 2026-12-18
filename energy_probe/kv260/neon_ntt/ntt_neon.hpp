@@ -1,5 +1,5 @@
 // AArch64 Advanced SIMD (NEON) version of edgefhe::fast::Ntt::transform, for the ARM baseline ladder of the energy
-// comparison (a stronger ARM-only point than the scalar code; docs/notes/2026-10-18_professor_feedback_analysis.md).
+// comparison (a stronger ARM-only point than the scalar code; see docs/RESEARCH_PLAN.md).
 // It lives outside v8b_rev5 on purpose: the product's profile id commits to the source hash of edgefhe_fast.hpp
 // (v8b_rev5/software/client/PROFILE_DESCRIPTOR.json), so the demo client keeps the scalar code.
 //

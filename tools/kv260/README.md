@@ -1,5 +1,7 @@
 # KV260 序列埠工具（Windows PowerShell）
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](../../docs/STATUS.md)。V8b 與期末展示改用 `energy_probe/kv260/kv_console.py` 與 `demo/pc/board_files.py`。
+
 板子沒有網路時，電腦只能透過 USB 序列埠操作板子。這三支腳本讓電腦端可以送指令、傳檔、收檔，2026-10-14 第一次上板全程就是用它們完成的。完整上板流程見 [docs/BOARD_GUIDE.md](../../docs/BOARD_GUIDE.md)。
 
 | 腳本 | 用途 |
