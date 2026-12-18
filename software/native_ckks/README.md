@@ -1,5 +1,7 @@
 # V4 原生 CKKS 候選 / Native CKKS candidate
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](../../docs/STATUS.md)。V4 已停止開發；V8b 的 client 在 `v8b_rev5/software/client/`。
+
 這是獨立於已接受 V3 板測基線的候選。C++17 已實作 canonical encoder／decoder、OS 取樣、RNS、KeyGen、Encrypt、Decrypt、CRT、不溢位界線、affine、sigmoid 與分類區間。Python 負責互動輸入、CSV、JSON／HTTP／TLS 與顯示；數學流程呼叫 C++。純 C++ 的 `interactive.cpp` 可獨立完成 CPU 示範。
 
 **English:** This candidate implements the full functional client arithmetic in native C++. It preserves the custom sparse research profile; it is not a production security release or an OpenFHE ciphertext-compatible implementation. New CPU acceptance does not inherit the frozen V3 board acceptance. Board operations are exclusively operator-run.

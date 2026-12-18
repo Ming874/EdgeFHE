@@ -1,0 +1,14 @@
+# v8b_rev5/ is a frozen tree: every file is listed in v8b_rev5/SHA256SUMS, which
+# v8b_rev5/tools/verify_repo.py and the demo's offline-check gate (demo/README.md,
+# gate A1) verify. A dependency bump there breaks that gate, so Dependabot must
+# not update this folder. If a security PR for it still appears, close it; see
+# AGENTS.md and docs/STATUS.md.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/v8b_rev5/software/frontend"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"

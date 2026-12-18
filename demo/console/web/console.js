@@ -982,9 +982,7 @@
         pass === run.length ? 'v-ok' : 'v-bad');
       else add('Automatic checks', '—', 'after opening TLS', 'v-wait');
     }
-    const last = S.probe.length ? S.probe[S.probe.length - 1] : null;
-    add('Board power', last && isFinite(last[1]) ? (last[1] / 1000).toFixed(2) + ' W' : '—',
-      S.mode === 'live' ? 'external probe, live' : 'recorded (last sample)', null);
+    // board power is not repeated here: the data-flow tab shows it live next to the drawing of the board
   }
 
   // live numbers of the overview figure (only the fields the page has)
@@ -1077,7 +1075,8 @@
     T(g, 290, 100, '× weight', 'small t-cipher', 'middle');
     g.append(sv('circle', { cx: 268, cy: 140, r: 24, class: 'box' })); T(g, 268, 148, 'Σ', 't-bold', 'middle');
     L(g, 292, 140, 340, 140, 'arrow'); arrowHead(g, 344, 140, 1); T(g, 316, 124, '+ B', 'small t-cipher', 'middle');
-    R(g, 346, 116, 98, 48, 'box'); T(g, 395, 146, 'Result', 'small', 'middle');
+    // the output is still a ciphertext: say so in the box, so it is not read as the plaintext result
+    R(g, 346, 110, 98, 60, 'box'); T(g, 395, 136, 'Encrypted', 'small', 'middle'); T(g, 395, 160, 'result', 'small', 'middle');
     const sl = (s && s.server_log) || {};
     T(g, 10, 270, 'Cloud compute ' + (sl.cloud_ns !== undefined && sl.cloud_ns !== null ? fmtDur(sl.cloud_ns / 1e9) : '—'), 'small');
     T(g, 10, 294, 'The cloud holds no CKKS key', 't-cipher t-bold');
@@ -1093,8 +1092,9 @@
       T(g, bx + 4, by - bh - 6, 'count', 'small');
       T(g, bx, by + 20, 'low', 'small', 'middle'); T(g, bx + bw, by + 20, 'high', 'small', 'end');
       T(g, bx + bw / 2, by + 20, 'value (' + hist.length + ' bins)', 'small', 'middle');
-      T(g, bx + bw / 2, by + 56, (g6.uniform_limbs === g6.limbs ? '✓ all ' : '') + fmtInt(g6.limbs) + ' limbs' +
-        (g6.uniform_limbs === g6.limbs ? ' uniform' : ', ' + fmtInt(g6.uniform_limbs) + ' uniform'),
+      // plain words for the audience: the 24 RNS limbs are "blocks", passing the uniformity tests is "look random"
+      T(g, bx + bw / 2, by + 56, g6.uniform_limbs === g6.limbs ? '✓ all ' + fmtInt(g6.limbs) + ' look random'
+        : fmtInt(g6.uniform_limbs) + ' / ' + fmtInt(g6.limbs) + ' look random',
         g6.uniform_limbs === g6.limbs ? 't-ok t-bold' : 'small', 'middle');
       T(g, bx + bw / 2, by + 82, 'no trace of the answers', 'small', 'middle');
     } else {

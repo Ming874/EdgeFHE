@@ -11,7 +11,7 @@
 | 雲端映像 `edgefhe-demo-cloud:vc1` 已建置 | README 6.3.2 | `docker image ls edgefhe-demo-cloud` |
 | PKI 與 `C:\EdgeFHE_demo\console.json` 已設定（`iface`、`board_ip`、`image`、`pki_dir`、`probe_port`） | README 6.3、8.1 | 檔案存在 |
 | KV260 已安裝閘道、建置與板端金鑰 | README 7.1–7.5 | `/opt/edgefhe-demo`、`/etc/edgefhe-demo/gateway.json` 存在 |
-| 路由器的 DHCP 保留位址：KV260 `192.168.0.179`、雲端電腦 `192.168.0.130` | README 7.6 | 路由器管理頁 |
+| 路由器的 DHCP 保留位址：KV260 `<BOARD_IP>`、雲端電腦 `<PC_IP>`（實際位址只寫在本機的 `console.json` 與板上的 `gateway.json`，不進 repository） | README 7.6 | 路由器管理頁 |
 | KV260 已建立 `edgefhe-demo` 網路連線、雲端電腦防火牆已允許 18443 | README 7.6 | `nmcli con show`、`Get-NetFirewallRule -DisplayName 'EdgeFHE demo cloud 18443'` |
 | KV260 開機自動登入桌面（`ubuntu`），螢幕不待機 | 2026-12-01 設定 | 開機後螢幕直接出現桌面 |
 | 雲端電腦已安裝 Python 3.10 以上與 pyserial、Docker Desktop、Wireshark | README 6 | `python -c "import serial"` |
@@ -26,12 +26,12 @@
 4. **KV260 網路**：網路線接 KV260 的乙太網路埠與展示路由器的 **LAN** 埠。
 5. **KV260 螢幕**：接 KV260 的 **DisplayPort** 埠（接頭只有一角切斜的那個），不要接 HDMI 埠。螢幕只有 HDMI 輸入時，必須使用**主動式（Active）DP 轉 HDMI 轉接器**；被動式轉接線會讓板子偵測到螢幕卻送不出畫面（板上紀錄為 `failed to train the DP link`）。
 6. **鍵盤滑鼠**：USB 鍵盤與滑鼠接 KV260（觀眾在擁有者畫面上操作表單）。
-7. **雲端電腦網路**：雲端電腦的 Wi-Fi 連到展示路由器（`console.json` 的 `iface` 是這張網卡），並取得 `192.168.0.130`。
+7. **雲端電腦網路**：雲端電腦的 Wi-Fi 連到展示路由器（`console.json` 的 `iface` 是這張網卡），並取得 `<PC_IP>`。
 
 ## 3. 開機順序
 
 1. 打開展示路由器，等它完全開機（約 1 分鐘）。
-2. 雲端電腦連上展示路由器的 Wi-Fi，確認取得 `192.168.0.130`（`ipconfig`）。
+2. 雲端電腦連上展示路由器的 Wi-Fi，確認取得 `<PC_IP>`（`ipconfig`）。
 3. 雲端電腦開啟 Docker Desktop（腳本也會自動開啟，但先開可以節省時間）。
 4. KV260 通電。約 1 至 2 分鐘後，螢幕出現 Ubuntu 桌面。KV260 不必等開機完成：下一步的腳本會等待主控台出現登入提示。
 
@@ -40,7 +40,7 @@
 在雲端電腦開一個 PowerShell 視窗：
 
 ```powershell
-cd C:\GitHub\EdgeFHE
+# 在雲端電腦的 repository 根目錄執行
 powershell -ExecutionPolicy Bypass -File demo\pc\demo_up.ps1
 ```
 
@@ -106,7 +106,7 @@ python -B demo\flow\flow_server.py --owner ''      # 另開一個視窗
 | 輸出 | 原因 | 處理 |
 |---|---|---|
 | `PORT_BUSY` | 8765 或 8790 已被先前的視窗占用 | 關閉舊的證據主控台或展示頁視窗 |
-| `PC_NETWORK` | 雲端電腦沒有連到展示路由器 | Wi-Fi 改連展示路由器，確認取得 `192.168.0.130` |
+| `PC_NETWORK` | 雲端電腦沒有連到展示路由器 | Wi-Fi 改連展示路由器，確認取得 `<PC_IP>` |
 | `IFACE` / `IFACE_DOWN` | `console.json` 指定的網卡不存在或未連線 | 開啟 Wi-Fi，或修正 `iface`（`dumpcap -D`） |
 | `DOCKER` / `IMAGE` | Docker 未啟動，或雲端映像不存在 | 開啟 Docker Desktop；依 README 6.3.2 建置映像 |
 | `OLD_CONTAINER` | 上一次的 `efhe-cloud` 容器還在 | `docker stop efhe-cloud; docker rm efhe-cloud` |
@@ -127,4 +127,4 @@ python -B demo\flow\flow_server.py --owner ''      # 另開一個視窗
 
 ## 11. 授權紀錄
 
-README 第 3 節規則 5 規定 FPGA 的載入由擁有者操作人員親自執行，改由自動化執行時應記錄授權範圍。本腳本的範圍是 README 第 7.8 節的四行指令（載入電路、`insmod`、持續加密檢查、自我測試）與第 7.9 節的預檢；每次執行都由操作人員在步驟 3 輸入 `YES` 授權。2026-12-01 由擁有者操作人員（泰銘）授權使用。
+README 第 3 節規則 5 規定 FPGA 的載入由擁有者操作人員親自執行，改由自動化執行時應記錄授權範圍。本腳本的範圍是 README 第 7.8 節的四行指令（載入電路、`insmod`、持續加密檢查、自我測試）與第 7.9 節的預檢；每次執行都由操作人員在步驟 3 輸入 `YES` 授權。2026-12-01 由擁有者操作人員授權使用。

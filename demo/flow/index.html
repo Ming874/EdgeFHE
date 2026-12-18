@@ -213,13 +213,13 @@
   <h2 class="lead wide">The cloud never unlocks the data: it computes the risk score directly on ciphertext, in milliseconds.</h2>
   <figure class="fig">
     <svg id="fig-cloud" class="figsvg" viewBox="0 0 680 300" role="img" aria-label="Cloud computation on ciphertext"></svg>
-    <figcaption><b>Figure 7.</b> (a) Each answer's ciphertext is multiplied by a public weight and summed. (b) The ciphertext values are spread uniformly and reveal nothing about the answers.</figcaption>
+    <figcaption><b>Figure 7.</b> (a) Each answer's ciphertext is multiplied by a public weight and summed; the result is still a ciphertext. (b) The numbers inside the 24 blocks of uploaded ciphertext, sorted from low to high into 32 bins: every bin is about equally full, as with random numbers, so they reveal nothing about the answers.</figcaption>
     <details><summary>Technical details</summary><div id="cloud-body"></div></details>
   </figure>
 
   <figure class="fig is-extra">
     <svg id="fig-time" class="figsvg" viewBox="0 0 680 300" role="img" aria-label="Network time of one form"></svg>
-    <figcaption><b>Figure 8.</b> Where the network time of one form goes (milliseconds).</figcaption>
+    <figcaption><b>Figure 9.</b> Where the network time of one form goes (milliseconds).</figcaption>
     <details><summary>Technical details</summary><div id="time-body"></div></details>
   </figure>
 </section>
@@ -242,7 +242,7 @@
       <text class="ov-t t-cipher t-bold" x="660" y="134">FPGA: about 9.4–9.5× the 4-core software</text>
       <text class="ov-s" x="420" y="242">Records encrypted per joule of energy (longer is better)</text>
     </svg>
-    <figcaption><b>Figure 9.</b> Same KV260, same external energy probe, encryption step only. Two independent sessions gave 9.44× and 9.54×.</figcaption>
+    <figcaption><b>Figure 8.</b> Same KV260, same external energy probe, encryption step only. Two independent sessions both gave about 9.4–9.5×.</figcaption>
     <details><summary>Technical details</summary><div>
       <table class="booktabs">
         <thead><tr><th>Method</th><th class="num">Records / J (mean ± s.d.)</th><th class="num">Records / s</th><th class="num">Board power</th><th class="num">CPU use</th></tr></thead>

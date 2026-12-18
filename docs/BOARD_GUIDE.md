@@ -1,5 +1,7 @@
 # KV260 上板指南 / KV260 board guide
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](STATUS.md)。V8b 與期末展示的上板步驟見 [demo/BRINGUP.md](../demo/BRINGUP.md) 與 [demo/README.md](../demo/README.md) 第 7 節。
+
 操作員手冊。
 
 - 本文件中的板端命令全部由開發板操作員執行（載入 FPGA、`insmod`、開裝置）；工具不自己開啟、重置或重試裝置，只用操作員交付、經 `/proc/self/fd` 確認是 `/dev/edgefhe_rns3_n4096_dma` 的 fd。

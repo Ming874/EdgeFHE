@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>EdgeFHE 期末展示講稿：Owner 畫面與觀眾畫面</title>
+<style>
+@page { size: A4; margin: 9mm 11mm 10mm; }
+:root { --red: #d7192e; --ink: #161616; --ink2: #555; --hair: #d9d9d9; --soft: #f5f5f3;
+  --c-orig: #6b3fa0; --c-arch: #1f5fa8; --c-impl: #1d7a46; --c-app: #b35a00; --c-expr: #555; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; color: var(--ink); font: 9.6pt/1.4 "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+sup { font-size: .7em; line-height: 0; }
+h2 { font-size: 12.5pt; margin: 0; line-height: 1.3; }
+h3 { font-size: 9.6pt; margin: 0 0 .8mm; letter-spacing: .05em; }
+.tag { display: inline-block; font-size: 7.8pt; font-weight: 700; color: #fff; border-radius: 1.2mm; padding: 0 1.4mm; margin: 0 0 0 .6mm; line-height: 1.6; white-space: nowrap; }
+.t-orig { background: var(--c-orig); } .t-arch { background: var(--c-arch); } .t-impl { background: var(--c-impl); }
+.t-app { background: var(--c-app); } .t-expr { background: var(--c-expr); }
+
+/* one-line legend at the top */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 1mm 3.4mm; font-size: 8.4pt; color: var(--ink2);
+  border-bottom: 1px solid var(--hair); padding: 0 0 1.6mm; margin: 0 0 3mm; }
+.top b.title { font-size: 11pt; color: var(--ink); }
+.top .n { position: static; display: inline-grid; margin-right: 1mm; }
+
+/* a scene never splits across pages; scenes flow two to a page */
+.scene { break-inside: avoid; margin: 0 0 4mm; }
+.sh { display: grid; grid-template-columns: 9mm 1fr auto; gap: 0 2.6mm; align-items: center; border-bottom: 1.8px solid var(--ink); padding-bottom: 1.2mm; margin-bottom: 1.6mm; }
+.sh .no { width: 9mm; height: 9mm; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 12.5pt; font-weight: 700; }
+.sh .meta { color: var(--ink2); font-size: 8.8pt; margin: .2mm 0 0; }
+.op { margin: 0 0 1.6mm; font-size: 9pt; color: var(--ink2); }
+.op b { color: var(--ink); }
+.body { display: flow-root; }
+.vis { float: left; width: 57%; margin: 0 4mm 1.6mm 0; }
+.shot { display: block; width: 100%; border: 1px solid var(--hair); margin: 0 0 1.2mm; }
+.shot-label { font-size: 8.4pt; color: var(--ink2); margin: 0 0 .5mm; }
+.cap { color: var(--ink2); font-size: 8.4pt; margin: .6mm 0 0; }
+
+/* one list per scene: the bold cue to remember, then the sample sentence under it */
+ol.k { list-style: none; margin: 0; padding: 0; }
+/* one typeface and one size inside a point; only weight and colour tell the parts apart */
+ol.k li { display: flow-root; position: relative; padding: .9mm 0 .9mm 7mm; border-bottom: 1px dotted var(--hair); break-inside: avoid; font-size: 9.4pt; line-height: 1.45; }
+ol.k li:last-child { border-bottom: 0; }
+.n { position: absolute; left: 0; top: 1.15mm; display: grid; place-items: center; width: 5.2mm; height: 5.2mm; border-radius: 50%; background: var(--red); color: #fff; font-size: 8.6pt; font-weight: 700; line-height: 1; }
+.n.l { background: var(--ink); }
+.act { color: var(--ink2); }
+.act::before { content: '（'; } .act::after { content: '）'; }
+.say { font-weight: 700; }
+.line { display: block; margin: .5mm 0 0; padding: .5mm 2mm; background: var(--soft); border-radius: 1.2mm; color: #333; }
+.line i { color: var(--ink2); font-style: normal; }
+.note { font-size: 8.4pt; color: var(--ink2); margin: 1.4mm 0 0; }
+.note b { color: var(--ink); }
+
+/* desk diagram */
+.desk text { font-family: "Microsoft JhengHei", sans-serif; }
+.desk .lbl { font-size: 13px; font-weight: 700; }
+.desk .sm { font-size: 11px; fill: #555; }
+.desk .obj { fill: #fff; stroke: #161616; stroke-width: 1.6; }
+.desk .letter circle { fill: #161616; }
+.desk .letter text { fill: #fff; font: 700 13px "Microsoft JhengHei", sans-serif; text-anchor: middle; }
+
+/* Q&A */
+.qa { columns: 2; column-gap: 6mm; font-size: 8.7pt; line-height: 1.42; }
+.qa h4 { font-size: 9.2pt; margin: 0 0 1mm; padding: .6mm 0 .6mm 2mm; border-left: 3px solid var(--ink); break-after: avoid; }
+.qa dl { margin: 0 0 2.4mm; }
+.qa .q { break-inside: avoid; margin: 0 0 1.4mm; }
+.qa dt { font-weight: 700; }
+.qa dd { margin: .2mm 0 0; color: #262626; }
+</style>
+</head>
+<body>
+
+
+<!-- ===================================================================== 0 desk -->
+<section class="scene">
+  <header class="sh"><div class="no">0</div>
+    <div><h2>開場：桌上的實物</h2><p class="meta">站在桌子旁邊，面向評審｜約 60 秒</p></div>
+    <div></div>
+  </header>
+  <div class="body">
+    <div class="vis">
+      <svg class="desk" viewBox="0 0 720 250" width="100%" role="img" aria-label="桌面配置圖">
+          <!-- A monitor + keyboard -->
+          <rect class="obj" x="30" y="18" width="150" height="92" rx="4"/>
+          <rect x="40" y="28" width="130" height="66" fill="#f5f0e6" stroke="#b07a2a"/>
+          <text class="sm" x="105" y="56" text-anchor="middle">客戶端畫面</text>
+          <text class="sm" x="105" y="76" text-anchor="middle">（畫面來自 KV260）</text>
+          <path d="M98 110 V122 M112 110 V122 M80 124 H130" stroke="#161616" stroke-width="1.6" fill="none"/>
+          <rect class="obj" x="40" y="132" width="130" height="18" rx="3"/>
+          <text class="sm" x="105" y="145" text-anchor="middle">鍵盤滑鼠</text>
+          <!-- B board -->
+          <rect x="215" y="40" width="150" height="100" rx="6" fill="#e9efe9" stroke="#161616" stroke-width="1.6"/>
+          <text class="lbl" x="290" y="72" text-anchor="middle">KV260 開發板</text>
+          <text class="sm" x="290" y="92" text-anchor="middle">ARM CPU ＋ FPGA</text>
+          <text class="sm" x="290" y="110" text-anchor="middle">加密、解密都在這裡</text>
+          <rect x="356" y="78" width="14" height="16" fill="#161616"/>
+          <path d="M180 64 H215" stroke="#888" stroke-width="2" stroke-dasharray="4 3"/>
+          <text class="sm" x="197" y="58" text-anchor="middle">DP</text>
+          <!-- C cable -->
+          <path d="M370 86 C 400 86, 410 86, 445 86" stroke="#161616" stroke-width="3.2" fill="none"/>
+          <text class="sm" x="405" y="76" text-anchor="middle">網路線</text>
+          <!-- D router -->
+          <rect class="obj" x="445" y="66" width="80" height="40" rx="5"/>
+          <text class="lbl" x="485" y="91" text-anchor="middle">路由器</text>
+          <path d="M470 66 V48 M500 66 V48" stroke="#161616" stroke-width="1.6"/>
+          <path d="M540 78 q10 8 0 16 M550 72 q16 14 0 28 M560 66 q22 20 0 40" stroke="#888" stroke-width="1.6" fill="none"/>
+          <text class="sm" x="560" y="122" text-anchor="middle">Wi-Fi</text>
+          <!-- E laptop -->
+          <rect class="obj" x="590" y="34" width="112" height="72" rx="4"/>
+          <rect x="598" y="42" width="96" height="56" fill="#ececec" stroke="#555"/>
+          <text class="sm" x="646" y="64" text-anchor="middle">觀眾畫面 8790</text>
+          <text class="sm" x="646" y="82" text-anchor="middle">（投影）</text>
+          <path d="M580 106 H712 L700 118 H592 Z" fill="#fff" stroke="#161616" stroke-width="1.6"/>
+          <text class="lbl" x="646" y="142" text-anchor="middle">筆電＝雲端電腦</text>
+          <text class="sm" x="646" y="160" text-anchor="middle">雲端程式・封包擷取</text>
+          <!-- F probe + power -->
+          <path d="M250 140 V190 H330" stroke="#161616" stroke-width="2" fill="none"/>
+          <rect class="obj" x="330" y="176" width="70" height="28" rx="4"/>
+          <text class="sm" x="365" y="195" text-anchor="middle">能耗探針</text>
+          <path d="M400 190 H450" stroke="#161616" stroke-width="2"/>
+          <rect class="obj" x="450" y="178" width="56" height="24" rx="4"/>
+          <text class="sm" x="478" y="195" text-anchor="middle">12 V</text>
+          <path d="M365 204 V226 H640 V160" stroke="#888" stroke-width="1.4" stroke-dasharray="4 3" fill="none"/>
+          <text class="sm" x="510" y="222" text-anchor="middle">USB 傳功率數據到筆電</text>
+          <!-- letters -->
+          <g class="letter"><circle cx="22" cy="20" r="11"/><text x="22" y="25">A</text></g>
+          <g class="letter"><circle cx="215" cy="40" r="11"/><text x="215" y="45">B</text></g>
+          <g class="letter"><circle cx="405" cy="100" r="11"/><text x="405" y="105">C</text></g>
+          <g class="letter"><circle cx="445" cy="66" r="11"/><text x="445" y="71">D</text></g>
+          <g class="letter"><circle cx="590" cy="34" r="11"/><text x="590" y="39">E</text></g>
+          <g class="letter"><circle cx="330" cy="176" r="11"/><text x="330" y="181">F</text></g>
+      </svg>
+      <p class="cap">A 外接螢幕和鍵盤（畫面來源是 KV260，顯示客戶端畫面）、B KV260 開發板、C 網路線、D 路由器、E 筆電（扮演雲端，也是投影的觀眾畫面）、F 能耗探針。</p>
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">面向評審</span><span class="say">近期新聞：資料交出去，就可能外洩（馬偕、台積電）</span><span class="line">「先講兩則新聞。去年馬偕醫院被勒索軟體攻擊，駭客宣稱偷到一千多萬筆病人資料，放到網路上兜售；上個月台積電證實，外流的員工資料和一家雲端服務廠商系統裡的資料相符。資料只要以明文交到別人手上，對方看得到，被攻破時駭客也拿得到。現在很多健康評估都要把答案上傳到雲端，問題就在這裡。」</span></li>
+      <li><span class="n">2</span><span class="act">手掃過桌子</span><span class="say">我們：雲端看不到資料，照樣讓模型推論</span><span class="line">「我們做的是：雲端在看不到資料的情況下，照樣可以讓模型完成推論，算出風險分數。用的是同態加密，而且我們把加密做在邊緣裝置的 FPGA 硬體上。」</span></li>
+      <li><span class="n l">A</span><span class="act">指外接螢幕 A</span><span class="say">畫面來自 KV260，展示客戶端</span><span class="line">「這個外接螢幕的畫面來源就是這塊 KV260，它代表客戶端，也就是使用者這一端。等一下會請一位評審在這裡填答案。」</span></li>
+      <li><span class="n l">B</span><span class="act">指 B</span><span class="say">答案在這塊板子上加密、解密</span><span class="line">「這塊是 KV260 開發板，上面有 ARM CPU 和 FPGA。答案在這塊板子上加密，最後的結果也只在這裡解密。」</span></li>
+      <li><span class="n l">C</span><span class="act">沿 C 指到 D，再指 E</span><span class="say">出板子就是密文；筆電當雲端</span><span class="line">「從 KV260 網路孔出來的資料就已經是密文，經過路由器到這台筆電。筆電扮演雲端的角色，它拿到的原始資料就是密文，而且它沒有解密的金鑰。」</span></li>
+      <li><span class="n l">F</span><span class="act">指 F</span><span class="say">探針量整塊板子的用電</span><span class="line">「電源線上這個是能耗探針，量整塊板子用了多少電，最後比較硬體效率時會用到。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== 1 overview -->
+<section class="scene">
+  <header class="sh"><div class="no">1</div>
+    <div><h2>投影 ① Overview：誰看得到什麼</h2><p class="meta">投影筆電｜約 40 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>在投影筆電按數字鍵 1。第一筆表單送出前，圖上的數字和 Table 1 顯示「—」，這是正常的。</p>
+  <div class="body">
+    <div class="vis">
+      <img class="shot" src="shots/a1_overview.png" alt="Overview">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">指 ① 框</span><span class="say">答案、私鑰只在 KV260</span><span class="line">「整個系統分三個區域。左邊是填答者的 KV260，答案和解密用的私鑰都只在這裡。」</span></li>
+      <li><span class="n">2</span><span class="act">指 Router 和眼睛</span><span class="say">網路上只有密文，偷聽也沒用</span><span class="line">「中間是網路，上傳約 393 KB、回傳約 99 KB，全部是密文。就算有人在路由器旁邊偷聽，也看不懂。」</span></li>
+      <li><span class="n">3</span><span class="act">指 ③ 框</span><span class="say">雲端沒有金鑰，照樣算</span><span class="line">「右邊是雲端，它只拿到密文和公開的模型，手上沒有 CKKS 金鑰，打不開，卻還是算得出風險分數，算完的結果也還是密文。」</span></li>
+      <li><span class="n">4</span><span class="act">指 Figure 2，由左到右</span><span class="say">上鎖 → 隔著鎖算 → 只有裝置能開</span><span class="line">「可以想成上鎖的箱子：在裝置上鎖好、雲端隔著鎖計算、最後只有裝置能打開。這就是同態加密。」</span></li>
+      <li><span class="n">5</span><span class="act">指 Table 1</span><span class="say">送出後即時更新，最後再回來看</span><span class="line">「下面這張表會在表單送出後即時更新，最後我們再回來看。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== 2 input -->
+<section class="scene">
+  <header class="sh"><div class="no">2</div>
+    <div><h2>KV260 ① Input：請評審填答案、送出</h2><p class="meta">KV260 螢幕（A）＋一位評審｜約 40 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>請一位評審到 KV260 螢幕前填四題、按 Encrypt and send。<b>沒有人自願時</b>，點黑框 M 用範例填答者。</p>
+  <div class="body">
+    <div class="vis">
+      <img class="shot" src="shots/o1_input.png" alt="Input">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">請一位評審上前，指四題</span><span class="say">請幫忙填這四題，用虛構的答案就好</span><span class="line">「想請一位評審幫我們填這四題：自評健康、有沒有高血壓、BMI、年齡層。結果會顯示在這個螢幕上，所以用虛構的答案就好。題目來自美國 CDC 的大型健康調查，風險模型就是用這份資料訓練的。」</span></li>
+      <li><span class="n">2</span><span class="act">指 From height and weight</span><span class="say">不知道 BMI？輸入身高體重</span><span class="line">「不知道 BMI 的話，點這裡輸入身高和體重，會自動算出來。」</span></li>
+      <li><span class="n">3</span><span class="act">請評審按 Encrypt and send</span><span class="say">答案在板子上加密、送出</span><span class="line">「填好請按 Encrypt and send。答案就在這塊板子上加密，然後送出去。謝謝您。」</span></li>
+      <li><span class="n l">M</span><span class="act">沒人自願時，點 M</span><span class="say">虛構的範例填答者</span><span class="line">「我們用一位虛構的填答者 M 來示範，不用任何真實的健康資料。」</span></li>
+    </ol>
+  </div>
+  <p class="note"><b>按下之後：</b>KV260 自動跳到 Encryption，投影自動切到 ② Data flow；請評審回座，轉身講投影。<b>BMI</b> 超出 12.0–81.0 會被板子拒絕（照附錄 A 的 J 講）；顯示「介於 L2／L3」照附錄 A 的 K 講。</p>
+</section>
+
+<!-- ===================================================================== 3 data flow -->
+<section class="scene">
+  <header class="sh"><div class="no">3</div>
+    <div><h2>投影 ② Data flow：資料一路走過去</h2><p class="meta">投影筆電＋桌上實物｜約 60 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>畫面自動播放，先按 <b>Slow</b>；要多講就按 Pause，講完按 Resume。框 4、5 講到時，<b>同時指桌上的 C、D、E</b>。</p>
+  <div class="body">
+    <div class="vis">
+      <img class="shot" src="shots/a2_flow.png" alt="Data flow">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">指 Owner screen → KV260 CPU</span><span class="say">答案直接進板子，不經網路</span><span class="line">「評審填的四個答案直接進到板子上的 CPU，完全沒經過網路。」</span></li>
+      <li><span class="n">2</span><span class="act">指 KV260 CPU</span><span class="say">每筆都換新金鑰；最後也在這解密</span><span class="line">「CPU 為這筆表單產生全新的金鑰，私鑰只留在板子上。」</span></li>
+      <li><span class="n">3</span><span class="act">指 KV260 FPGA</span><span class="say">FPGA 用公鑰加密，變成 4 個密文</span><span class="line">「加密交給 FPGA 硬體，用公鑰把四個答案各鎖成一個密文。」</span></li>
+      <li><span class="n">4</span><span class="act">指 Ethernet → Router，再指實物 C、D</span><span class="say">出板子就是密文</span><span class="line"><i>（指網路孔，順著網路線到路由器）</i>「從 KV260 開發板出來的資料，就已經是密文。」</span></li>
+      <li><span class="n">5</span><span class="act">指 Cloud server，再指實物 E</span><span class="say">雲端直接算密文，沒有金鑰</span><span class="line"><i>（順著路由器指到筆電）</i>「這台電腦扮演雲端，它拿到的原始資料就是密文，直接在密文上算分數。」</span></li>
+      <li><span class="n">6</span><span class="act">指 Wireshark</span><span class="say">每個封包都錄下來，之後可檢查</span><span class="line">「每個封包都被 Wireshark 的擷取程式錄下來，等一下拆開檢查。」</span></li>
+      <li><span class="n">7</span><span class="act">指 Probe，再指實物 F</span><span class="say">即時的整板功率</span><span class="line">「這是探針即時量到的整塊板子功率。」</span></li>
+      <li><span class="n">8</span><span class="act">指右邊 Steps</span><span class="say">12 步：打勾＝完成，數字＝實測</span><span class="line">「右邊 12 個步驟，打勾代表做完，時間都是實測的。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== 4 encryption -->
+<section class="scene">
+  <header class="sh"><div class="no">4</div>
+    <div><h2>KV260 ② Encryption：13 個步驟的實測時間</h2><p class="meta">KV260 螢幕（A）｜約 30 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>KV260 螢幕已經自動停在這頁。時間以現場畫面為準（截圖是開發用的示意資料）。</p>
+  <div class="body">
+    <div class="vis">
+      <img class="shot" src="shots/o2_encryption.png" alt="Encryption">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">指 a 區</span><span class="say">準備：檢查答案、產生金鑰、TLS 連線</span><span class="line">「這是同一筆表單在 KV260 上的 13 個步驟，每一步都有實測時間。a 區是準備：檢查答案、產生這一筆專用的金鑰、和雲端建立 TLS 連線。」</span></li>
+      <li><span class="n">2</span><span class="act">指 b 區的黑色 Ciphertext</span><span class="say">在板子上加密，從這裡起變密文</span><span class="line">「b 區在板子上加密，FPGA 做完以後，Data 欄就變成黑色的 Ciphertext。」</span></li>
+      <li><span class="n">3</span><span class="act">指灰底 c 區</span><span class="say">離開板子的只有密文</span><span class="line">「灰底這三列是資料離開板子的時候：上傳、雲端計算、回傳，每一列都只有密文。」</span></li>
+      <li><span class="n">4</span><span class="act">指 d 區</span><span class="say">回板子解密、比對、清除暫存</span><span class="line">「d 區回到板子：用私鑰解密，和沒有加密的參考算法比對結果，然後把暫存資料清掉。」</span></li>
+      <li><span class="n">5</span><span class="act">指 Total</span><span class="say">念總時間</span><span class="line">「一筆表單從送出到拿到結果，總共大約 <i>（念 Total）</i> 秒。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== 5 result -->
+<section class="scene">
+  <header class="sh"><div class="no">5</div>
+    <div><h2>KV260 ③ Result：只有這台看得到結果</h2><p class="meta">KV260 螢幕（A）｜約 20 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>在 KV260 螢幕點右下角 Result →（或上方的 3 Result）。</p>
+  <div class="body">
+    <div class="vis">
+      <img class="shot" src="shots/o3_result.png" alt="Result">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">指 Level</span><span class="say">念風險等級</span><span class="line">「剛剛評審填的答案，算出來的糖尿病風險是第 <i>（念現場等級）</i> 級。」</span></li>
+      <li><span class="n">2</span><span class="act">指最下面一行</span><span class="say">對照剛剛填的答案</span><span class="line">「最下面這行是剛剛填的答案，方便對照。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== 6 network -->
+<section class="scene">
+  <header class="sh"><div class="no">6</div>
+    <div><h2>投影 ③ On the network：拆掉外鎖，裡面還是密文</h2><p class="meta">投影筆電｜約 55 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>投影按 3。講到第 4 點時切到筆電上的 Wireshark 視窗，講完切回投影畫面。</p>
+  <div class="body">
+    <div class="vis">
+      <img class="shot" src="shots/a3_network.png" alt="On the network">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">指兩把鎖</span><span class="say">外鎖 TLS 雲端會拆；內鎖 CKKS 雲端打不開</span><span class="line">「我們用了兩把鎖。外面這把是 TLS，一般網站都有，只保護傳輸途中，雲端收到就會拆掉；裡面這把是 CKKS 同態加密，雲端打不開，只有 KV260 能開。」</span></li>
+      <li><span class="n">2</span><span class="act">指 Figure 5</span><span class="say">偷聽者看到的：一格一個加密封包</span><span class="line">「這是偷聽者實際錄到的封包，一格一個，全部都是加密的：上傳 24 個密文封包，回傳 6 個。」</span></li>
+      <li><span class="n">3</span><span class="act">指 Figure 6 的四段</span><span class="say">拆掉外鎖：還是 4 個答案的密文</span><span class="line">「我們用示範用的金鑰把外鎖拆開來看：除了 256 位元組的公開標頭，裡面就是四個答案各自的密文。兩個方向都只有密文。」</span></li>
+      <li><span class="n l">4</span><span class="act">切到筆電上的 Wireshark 視窗</span><span class="say">第三方驗證：Wireshark 也只看到 TLS 加密資料</span><span class="line">「剛剛的圖是我們自己的程式畫的，所以我們再用第三方工具 Wireshark 驗證。Wireshark 是最常用的開源封包分析軟體。這裡可以看到 KV260 和雲端之間只有一條 TLS 1.3 連線，內容全是加密資料。錄下來的擷取檔也會封存，任何人都可以用 Wireshark 自己打開檢查。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== 7 cloud -->
+<section class="scene">
+  <header class="sh"><div class="no">7</div>
+    <div><h2>投影 ④ In the cloud：雲端直接在密文上算</h2><p class="meta">投影筆電｜約 30 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>投影按 4。</p>
+  <div class="body">
+    <div class="vis">
+      <img class="shot" src="shots/a4_cloud.png" alt="In the cloud">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">指 (a)，由左到右</span><span class="say">4 個密文 × 公開權重 → 加總 → 還是密文</span><span class="line">「雲端做的事是：四個答案的密文，各自乘上公開的權重再加總，這就是風險模型的分數。整個過程都在密文上做，算出來的結果還是密文。」</span></li>
+      <li><span class="n">2</span><span class="act">指 Cloud compute</span><span class="say">毫秒級完成；雲端沒有金鑰</span><span class="line">「這次雲端只花了 <i>（念 Cloud compute）</i> 毫秒。它手上沒有 CKKS 金鑰，所以連它自己都不知道算出來的分數是多少。」</span></li>
+      <li><span class="n">3</span><span class="act">指 (b)，手掃過長條</span><span class="say">每根差不多高 → 像亂數，看不出答案</span><span class="line">「右邊是把上傳密文裡的數字分成 32 格的分佈，每一格都差不多高，就像亂數一樣，看不出任何答案的痕跡。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== 8 evidence + proof -->
+<section class="scene">
+  <header class="sh"><div class="no">8</div>
+    <div><h2>KV260 ④ Evidence ＋ 投影 ⑥ Proof：指紋三方一致</h2><p class="meta">兩個畫面對照｜約 45 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>KV260 螢幕點 4 Evidence；投影按 6。兩邊各念指紋的前 4 碼。</p>
+  <div class="body">
+    <div class="vis">
+      <p class="shot-label">KV260 螢幕（框 1、2）</p>
+      <img class="shot" src="shots/o4_evidence.png" alt="Evidence">
+      <p class="shot-label">投影筆電（框 3、4）</p>
+      <img class="shot" src="shots/a6_proof.png" alt="Proof">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">KV260 螢幕，指右上提示</span><span class="say">這頁跟投影第 6 頁對照</span><span class="line">「最後是證據。KV260 螢幕上的這一頁，可以直接跟投影的第 6 頁對照。」</span></li>
+      <li><span class="n">2</span><span class="act">指 Upload／Return fingerprint</span><span class="say">板子算的指紋，念前 4 碼</span><span class="line">「這是板子算出的指紋，也就是上傳和回傳密文的雜湊值，上傳的前四碼是 <i>（念）</i>。」</span></li>
+      <li><span class="n">3</span><span class="act">投影，指 Table 2</span><span class="say">封包擷取＝雲端紀錄＝同一串</span><span class="line">「投影這邊，從封包擷取檔算的指紋、雲端自己的紀錄，前四碼也都是 <i>（念）</i>，完全一樣。只要改一個位元，指紋就會整個不同，所以雲端收到的，就是板子送出的那份密文。」</span></li>
+      <li><span class="n">4</span><span class="act">指 Table 3 的 Pass</span><span class="say">自動檢查全部通過</span><span class="line">「右邊是每筆表單自動跑的檢查：雙方憑證、密文格式、雲端結果能不能用公開模型重算、密文像不像亂數……全部通過。」</span></li>
+    </ol>
+  </div>
+  <p class="note">兩張截圖來自不同的示範資料，所以指紋不同；現場同一筆表單兩邊相同。封存（Seal）前 Table 3 列 6 項，封存並驗證（Verify）後列完整 12 項。</p>
+</section>
+
+<!-- ===================================================================== 9 hardware -->
+<section class="scene">
+  <header class="sh"><div class="no">9</div>
+    <div><h2>投影 ⑤ Why hardware：同樣的電，多做約 9.4–9.5 倍</h2><p class="meta">投影筆電＋實物 F｜約 30 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>投影按 5。這一頁是事先量好的固定數字，不隨現場表單改變。</p>
+  <div class="body">
+    <div class="vis">
+      <img class="shot" src="shots/a5_energy.png" alt="Why hardware">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">指黑色長條</span><span class="say">FPGA：每焦耳加密 180,411 筆</span><span class="line">「為什麼要做硬體？我們用同樣一焦耳的電來比：FPGA 可以加密 18 萬筆資料。」</span></li>
+      <li><span class="n">2</span><span class="act">指灰色長條</span><span class="say">公認的開源函式庫 OpenFHE，4 核心：18,913 筆</span><span class="line">「對照組是 OpenFHE，它是同態加密領域最常用的開源函式庫之一，前身是 PALISADE，很多論文都拿它當比較基準。同一塊板子用 4 個 CPU 核心跑 OpenFHE，只有大約 1 萬 9 千筆。」</span></li>
+      <li><span class="n">3</span><span class="act">指 9.4–9.5×</span><span class="say">同樣的電，多做約 9.4–9.5 倍</span><span class="line">「所以同樣的電，FPGA 大約多做 9.4 到 9.5 倍。對要省電的邊緣裝置來說，這很重要。」</span></li>
+      <li><span class="n">4</span><span class="act">指圖說，再指實物 F</span><span class="say">同一塊板子、同一支探針量的</span><span class="line">「這是同一塊 KV260、同一支外接探針量的，只算加密這一步；兩次獨立量測都約 9.4 到 9.5 倍。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== 10 closing -->
+<section class="scene">
+  <header class="sh"><div class="no">10</div>
+    <div><h2>收尾：回到 ① Overview 的 Table 1</h2><p class="meta">投影筆電｜約 20 秒</p></div>
+    <div></div>
+  </header>
+  <p class="op"><b>操作：</b>投影按 1，手指 Table 1 的三個欄位，最後面向評審講總結。</p>
+  <div class="body">
+    <div class="vis">
+      <img class="shot" src="shots/a1_table.png" alt="Table 1">
+    </div>
+    <ol class="k mix">
+      <li><span class="n">1</span><span class="act">指 Inside TLS 欄</span><span class="say">拆掉 TLS 還是密文</span><span class="line">「回到第一頁。剛剛評審填的那筆表單，拆掉 TLS 外鎖以後，裡面還是密文。」</span></li>
+      <li><span class="n">2</span><span class="act">指 Fingerprints 欄</span><span class="say">擷取和雲端紀錄一致</span><span class="line">「封包擷取和雲端紀錄的指紋完全一樣。」</span></li>
+      <li><span class="n">3</span><span class="act">指 Automatic checks 欄</span><span class="say">自動檢查全過</span><span class="line">「自動檢查全部通過。」</span></li>
+      <li><span class="n">4</span><span class="act">面向評審</span><span class="say">總結：看不到也能算、FPGA 省電、全程可驗證</span><span class="line">「總結一下：答案從頭到尾沒有離開 KV260，雲端看不到也照樣算出結果；加密做在 FPGA 硬體上，同樣的電多做約 9.4 到 9.5 倍；而且每一步都留下證據，任何人都能驗證。謝謝大家。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== appendix A -->
+<section class="scene">
+  <header class="sh"><div class="no">A</div>
+    <div><h2>附錄 A：加碼示範（時間有剩再做）</h2><p class="meta">KV260 螢幕點範例 → Encrypt and send｜每項約 20 秒</p></div>
+    <div></div>
+  </header>
+  <div class="body">
+    <ol class="k mix">
+      <li><span class="n l">E</span><span class="act">同一份答案 E 送兩次</span><span class="say">指紋完全不同：每筆都換新金鑰</span><span class="line">「同一份答案再送一次，第 6 頁的指紋會完全不同。因為每一筆都用新的金鑰和新的亂數，偷聽的人連『是不是同一份答案』都看不出來。」</span></li>
+      <li><span class="n l">K</span><span class="act">點 K 送出</span><span class="say">剛好卡在兩級中間 → 不判定</span><span class="line">「這一筆的分數剛好落在第 2 級和第 3 級的交界。加密計算會有極小的誤差，所以系統不硬給答案，而是顯示『介於 L2／L3』。」</span></li>
+      <li><span class="n l">J</span><span class="act">點 J 送出</span><span class="say">超出範圍 → 板子直接拒絕，不送出</span><span class="line">「這一筆 BMI 是 82，超出模型的範圍。板子在加密之前就拒絕了，什麼都沒送出去，Wireshark 也看不到新的連線。」</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================================== appendix B -->
+<section>
+  <header class="sh"><div class="no">B</div>
+    <div><h2>附錄 B：可能被問到的問題</h2><p class="meta">先講一句結論，再補一個數字或一個畫面</p></div>
+    <div></div>
+  </header>
+  <div class="qa">
+    <h4>原理與安全</h4>
+    <dl>
+      <div class="q"><dt>Q1 已經有 TLS 了，為什麼還要同態加密？</dt>
+        <dd>TLS 只保護傳輸途中，雲端收到就會解開；同態加密讓雲端在計算的時候也看不到資料。</dd></div>
+      <div class="q"><dt>Q2 外層的 TLS 是路由器加的嗎？</dt>
+        <dd>不是。TLS 是 KV260 上的加密程式和雲端伺服器程式兩端直接建立的，雙方都要出示憑證、比對憑證指紋；路由器只負責轉送，打不開。</dd></div>
+      <div class="q"><dt>Q3 雲端會不會偷偷把資料解開？</dt>
+        <dd>雲端沒有 CKKS 私鑰。私鑰每筆表單重新產生，只在 KV260 的記憶體裡，用完就清掉。</dd></div>
+      <div class="q"><dt>Q4 安全強度多少？</dt>
+        <dd>用 128-bit 等級的參數：N＝4096，模數約 88.6 位元，在 HE 安全標準對 N＝4096 規定的上限 109 位元以內；私鑰取均勻三元分布，雜訊取 σ＝4.5 的高斯分布。精確的位元數還要用 lattice-estimator 重新估算，所以只說「128-bit 等級」。</dd></div>
+      <div class="q"><dt>Q5 為什麼每一筆都要換新金鑰？</dt>
+        <dd>每筆獨立：就算某一把私鑰外洩，也只影響那一筆，不會牽連其他人的資料。代價是每筆多一次金鑰產生，時間在 KV260 Encryption 頁的 a 區看得到。</dd></div>
+      <div class="q"><dt>Q6 雲端如果亂算、回傳假結果怎麼辦？</dt>
+        <dd>同態加密只保護機密，不保證雲端算對。我們有兩道檢查：Table 3 用公開模型和擷取到的密文重算雲端結果、比對指紋；KV260 解密後也和不加密的參考算法比對。要防惡意的雲端，需要「可驗證計算」，屬於後續工作。</dd></div>
+      <div class="q"><dt>Q7 封包被竄改或網路斷線會怎樣？</dt>
+        <dd>TLS 每個封包都有 16 位元組的驗證碼，改一個位元就會被發現、連線中止；板子顯示錯誤、不給結果，也不會洩漏答案。</dd></div>
+      <div class="q"><dt>Q8 為什麼用 CKKS，不用 BFV／BGV？</dt>
+        <dd>風險模型是實數權重的加權總和。CKKS 直接支援實數的近似運算；BFV／BGV 只能算整數，要先放大、取整。</dd></div>
+      <div class="q"><dt>Q9 CKKS 是近似運算，結果會不會算錯？</dt>
+        <dd>誤差上界約 2.6×10<sup>-4</sup>（系統上限 5×10<sup>-4</sup>）。整個測試集 38,052 筆用軟體 CKKS 驗證：加密和明文推論 0 筆不一致，1 筆剛好落在邊界，顯示「不判定」（附錄 A 的 K）。</dd></div>
+    </dl>
+    <h4>證據與量測</h4>
+    <dl>
+      <div class="q"><dt>Q10 投影上的封包圖和 Wireshark 看到的是同一份資料嗎？</dt>
+        <dd>是。證據主控台在背景執行 Wireshark 的命令列工具：dumpcap 錄下所有往來 KV260 的封包，存成擷取檔；tshark 解析封包、拆開外鎖、算指紋。投影上的封包圖和指紋都從這個擷取檔算出來，封存後可以用 Wireshark 直接打開核對。</dd></div>
+      <div class="q"><dt>Q11 擷取在扮演雲端的筆電上，算第三方嗎？</dt>
+        <dd>擷取程式在雲端伺服器程式（Docker 容器）之外，雲端程式碰不到它；擷取檔封存後公開雜湊值，任何人都能重算。要完全獨立，可以用另一台筆電接鏡像交換器，也就是第 12 項選用檢查。</dd></div>
+      <div class="q"><dt>Q12 為什麼上傳剛好是 24 個密文封包？</dt>
+        <dd>每個答案的密文由 2 個多項式組成，每個多項式再拆成 3 段（每段 16 KB）。4 個答案 × 2 × 3＝24 段，一段剛好裝滿一個 TLS 封包；回傳 1 個密文，所以是 6 段。</dd></div>
+      <div class="q"><dt>Q13 9.4–9.5 倍怎麼量的？公平嗎？</dt>
+        <dd>同一塊 KV260、同一支外接探針，量整塊板子的功率，只算公鑰加密這一步；對照組是開源的 OpenFHE 1.5.1（4 執行緒），參數同為 128 位元等級。兩個場次都約 9.4–9.5 倍；速度約快 9.1 倍，兩者整板功率相近。</dd></div>
+      <div class="q"><dt>Q14 和最佳化過的 ARM 程式比呢？</dt>
+        <dd>目前對照的是 OpenFHE 的預設建置；針對 ARM 最佳化的基準（例如 SEAL-Embedded）還沒做完，所以我們不宣稱「比最好的 ARM 程式省 9.5 倍」。和 OpenFHE 單核心（每焦耳 5,417 筆）比約 33 倍。</dd></div>
+      <div class="q"><dt>Q15 一筆要多久？能即時嗎？</dt>
+        <dd>總時間看 KV260 Encryption 頁的 Total。雲端計算本身不到 1 毫秒（11/29 實測 0.859 ms），TLS 交握約 87 ms；其餘時間花在板子上的金鑰產生、加密和傳輸。</dd></div>
+      <div class="q"><dt>Q16 功率是怎麼量的？</dt>
+        <dd>探針（ESP32＋INA228）串在 KV260 的 12 V 電源線上，量整塊板子（CPU、FPGA、記憶體等）的總功率，經 USB 即時傳到筆電，就是 Data flow 頁上的 Probe 數字。</dd></div>
+      <div class="q"><dt>Q17 評審填的資料會被存起來嗎？</dt>
+        <dd>網路上、雲端和公開紀錄只有密文、承諾值、雜湊值和數量，沒有答案和風險等級；答案只在 KV260 上處理。</dd></div>
+    </dl>
+    <h4>設計、定位與應用</h4>
+    <dl>
+      <div class="q"><dt>Q18 為什麼把整段加密都放進 FPGA，不只放 NTT？</dt>
+        <dd>我們實測比較過不同切法：只把 NTT、乘法這類運算放 FPGA，每焦耳筆數約是全部在 ARM 的 2.4–2.6 倍（模型估計）；整段加密放 FPGA 實測是 5.68 倍，資料不用在 ARM 和 FPGA 之間來回搬。</dd></div>
+      <div class="q"><dt>Q19 跟別人做的有什麼不同？</dt>
+        <dd>多數同態加密硬體加速做在雲端那一側；已有研究在同一塊 KV260 的 FPGA 上做 NTT（Guerrini 等，DATE 2026）。我們的不同：用實測決定軟硬體怎麼切、整段公鑰加密都在 FPGA、用外接探針量整板能耗並和 OpenFHE 比較，並把整條流程做成可驗證的端到端系統。</dd></div>
+      <div class="q"><dt>Q20 為什麼不讓雲端或 GPU 來加密？</dt>
+        <dd>加密一定要在資料離開裝置之前做，所以只能在邊緣裝置上；邊緣裝置要省電、通常沒有 GPU，FPGA 用同樣的電做更多事。</dd></div>
+      <div class="q"><dt>Q21 模型權重是公開的，雲端的模型不就被看光了？</dt>
+        <dd>這個專題保護的是使用者的資料，不是模型。模型公開，任何人都能重算、檢查雲端的結果；要同時保護模型是另一個問題。</dd></div>
+      <div class="q"><dt>Q22 模型準嗎？這是醫療診斷嗎？</dt>
+        <dd>用美國 CDC 健康調查（BRFSS）資料訓練的邏輯斯迴歸，測試集 AUC 0.807。只是研究示範，不是醫療診斷。</dd></div>
+      <div class="q"><dt>Q23 為什麼只問四題？</dt>
+        <dd>這四題的 AUC 已有 0.812，用全部 21 題也只有 0.824（驗證集）；題目少，填答快、密文也小。</dd></div>
+      <div class="q"><dt>Q24 可以換成更複雜的模型嗎？</dt>
+        <dd>目前雲端只把密文乘上公開權重再相加，不需要密文和密文相乘，所以 3 個質數的小參數就夠。更深的模型（多層、非線性）要更多層模數或 bootstrapping，參數和硬體都要跟著放大。同一套系統另外跑過 12 個領域、19 個線性模型。</dd></div>
+      <div class="q"><dt>Q25 實際可以用在哪裡？</dt>
+        <dd>穿戴裝置、診所的自助檢測機、健康或保險 App：資料在使用者的裝置上加密，服務商用自己的模型計算，卻看不到原始資料。其他需要把敏感資料交給雲端計算的情境也適用。</dd></div>
+      <div class="q"><dt>Q26 開場講的外洩事件，你們擋得住嗎？</dt>
+        <dd>擋得住「雲端那一端被攻破」：雲端只存、只算密文，沒有私鑰，雲端帳號或廠商被駭，拿到的也只是密文。例如美國 CareCloud 今年 8 月證實，約 375 萬名病人的病歷從它的 AWS 雲端帳號被偷走。擋不住的是資料原本所在的那一端被入侵（像醫院自己的系統），那要靠裝置本身的資安防護。</dd></div>
+    </dl>
+  </div>
+</section>
+
+</body>
+</html>

@@ -7,6 +7,9 @@ __pycache__/
 .env
 node_modules/
 .vscode/
+# Per-user Claude Code settings and test caches; tools/inventory.py skips them too.
+.claude/
+.pytest_cache/
 # Written by tools/pack_for_board.py; extracting a bundle on the board leaves it at the root.
 /BUNDLE_MANIFEST.json
 

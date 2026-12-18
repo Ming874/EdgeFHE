@@ -1,3 +1,7 @@
-# Python 3.10+ standard library only for the checked-in functional client/oracles.
-# No pip packages are required. GCC/CMake, kernel headers and AMD tools are OS tools.
+# Python 3.10+. Only the CI checks, tools/ and the V3-V5 functional clients and oracles (software/, validation/)
+# use the standard library alone. GCC/CMake, kernel headers and AMD tools are OS tools.
 # OpenFHE is optional and external, needed only to regenerate public vectors.
+# Other folders need pip packages, listed where they are used (nothing here is installed by CI):
+#   training/requirements.txt         numpy, scikit-learn (model training)
+#   energy_probe/kv260/README.md      pyserial, matplotlib, scipy (probe capture, reports and figures)
+#   demo/BRINGUP.md, demo/README.md   pyserial (board console); demo/script/ also needs playwright and pypdf

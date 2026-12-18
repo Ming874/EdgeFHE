@@ -2,6 +2,8 @@
 
 修改、建置、檢查與發布到 GitHub 的方法。板上動作（載入 FPGA、`insmod`、開裝置、DMA）只由操作員依 [BOARD_GUIDE](BOARD_GUIDE.md) 執行；A/B 量測見 [COMPARISON](COMPARISON.md)。指令從 repo 根目錄執行、只用相對路徑（不寫死個人磁碟、IP、kernel module 或憑證）；Windows 用 `python`，其他用 `python3`。
 
+**適用範圍**：第 4 節（完整性流程）與第 6、7 節適用整個 repository；第 1–3、5 節的環境、建置、硬體與工具說明屬 V3–V5。V8b 的建置見 [v8b_rev5/README.md](../v8b_rev5/README.md)，期末展示見 [demo/README.md](../demo/README.md)，協作規則與改檔後的完整檢查見 [AGENTS.md](../AGENTS.md)，現況見 [STATUS](STATUS.md)。
+
 **目錄 / Contents**
 
 1. [環境與團隊設定](#1-環境與團隊設定--environments-and-team-setup)
@@ -195,7 +197,7 @@ python3 tools/verify_repository.py
 | `--skip-tsan` | 只在 kernel 跑不了 TSan 時用；收據記 `"tsan": "skipped"` |
 | 範圍 | 主機檢查，**不是板上驗收**：不開 DMA 裝置、只用 127.0.0.1、沒有 PL 一致性、模擬時間不是 FPGA 時間 |
 
-**步驟 2**（`update_manifest.py`）先確認凍結副本沒變（否則印 `Frozen source changed: <檔案>` 並停止），再把清單規則（[tools/inventory.py](../tools/inventory.py)，和 `.gitignore` 一致）選出的**所有檔案**寫進 `release/SHA256SUMS`，印 `INVENTORY_REFRESHED_SOURCE_IDENTITIES_UNCHANGED files=…`。排除的是 `.git/`、`build/`、`local/`、`__pycache__/`、`node_modules/`、`.next/`、`.venv*/`、`.vscode/`、下載的 CDC 資料（`data/*/raw/`、`data/*/splits/`）、證據以外的 `*.log`，以及清單本身。先把暫存檔、私人輸出移出 repo，否則會被列入。它不檢查 V4／V5 收據。**步驟 3** 唯讀，標記見第 1.1 節。
+**步驟 2**（`update_manifest.py`）先確認凍結副本沒變（否則印 `Frozen source changed: <檔案>` 並停止），再把清單規則（[tools/inventory.py](../tools/inventory.py)，和 `.gitignore` 一致）選出的**所有檔案**寫進 `release/SHA256SUMS`，印 `INVENTORY_REFRESHED_SOURCE_IDENTITIES_UNCHANGED files=…`。排除的是 `.git/`、`build/`、`local/`、`__pycache__/`、`node_modules/`、`.next/`、`.venv*/`、`.vscode/`、`.claude/`、`.pytest_cache/`、下載的 CDC 資料（`data/*/raw/`、`data/*/splits/`）、證據以外的 `*.log`，以及清單本身。先把暫存檔、私人輸出移出 repo，否則會被列入。它不檢查 V4／V5 收據。**步驟 3** 唯讀，標記見第 1.1 節。
 
 ### 4.2 各種鎖與失敗處理
 
@@ -221,7 +223,7 @@ python3 tools/verify_repository.py
 
 ### 4.4 Python：只用標準庫、不留 __pycache__
 
-Python（含新寫的）只用標準函式庫，沒有 pip 套件（[requirements.txt](../requirements.txt) 只是說明）。執行前設 `PYTHONDONTWRITEBYTECODE=1`：實測沒設時，`tools/unpack_ip.py` 會留下 `tools/__pycache__/`，`run_native_cpu_acceptance.py` 跑的 V4 腳本會在 `software/native_ckks/`（釘住）、`software/ckks/`（凍結）留下 `__pycache__/`。它不影響驗證（`.gitignore`、清單、收據都略過），但會留在鎖住的資料夾：用 `find . -name __pycache__ -not -path './build/*'`（PowerShell：`Get-ChildItem -Recurse -Directory -Filter __pycache__`）找出刪掉。新程式在匯入同目錄模組前設 `sys.dont_write_bytecode = True`。
+V3–V5 的工具、驗證 oracle 與 CI 只用標準函式庫；`training/`、`energy_probe/kv260/` 與 `demo/` 的部分程式需要 pip 套件（各自的需求見 [requirements.txt](../requirements.txt)）。執行前設 `PYTHONDONTWRITEBYTECODE=1`：實測沒設時，`tools/unpack_ip.py` 會留下 `tools/__pycache__/`，`run_native_cpu_acceptance.py` 跑的 V4 腳本會在 `software/native_ckks/`（釘住）、`software/ckks/`（凍結）留下 `__pycache__/`。它不影響驗證（`.gitignore`、清單、收據都略過），但會留在鎖住的資料夾：用 `find . -name __pycache__ -not -path './build/*'`（PowerShell：`Get-ChildItem -Recurse -Directory -Filter __pycache__`）找出刪掉。新程式在匯入同目錄模組前設 `sys.dont_write_bytecode = True`。
 
 ### 4.5 看起來重複、但不能刪
 
@@ -261,8 +263,8 @@ Python（含新寫的）只用標準函式庫，沒有 pip 套件（[requirement
 
 ### 6.1 原則
 
-- 2026-10-14 起，專題資料夾（`Grad/`）本身就是 repo 根目錄：程式碼、文件、`data/` 說明、`training/`、`results/`、`dashboard/` 都在同一個 repo（之前程式碼在 `EdgeFHE-KV260-GitHub/` 子資料夾）。沒有嵌入其他 `.git` 或原 credentials；撰寫時尚未 commit／push。
-- 上傳前先決定公開範圍：提案、進度報告、會議紀錄（`docs/reports/` 的 PDF、`docs/slides/` 的簡報與 `docs/notes/` 的筆記）和上板結果也在 repo 裡。不想公開的列進 `.gitignore`，再跑第 4 節的完整性指令。
+- 2026-10-14 起，專題資料夾本身就是 repo 根目錄：程式碼、文件、`data/` 說明、`training/`、`results/`、`dashboard/`，以及之後的 `energy_probe/`、`demo/`、`v8b_rev5/` 都在同一個 repo（之前程式碼在 `EdgeFHE-KV260-GitHub/` 子資料夾）。沒有嵌入其他 `.git` 或原 credentials。
+- 上傳前先決定公開範圍：提案（`docs/reports/Proposal_01.pdf`）、海報（`docs/poster/`）和上板結果也在 repo 裡。會議筆記與每一版簡報不再進 repo：新的決定寫進 [STATUS](STATUS.md) 的決策紀錄，規則見 [AGENTS.md](../AGENTS.md) 第 3 節。不想公開的列進 `.gitignore`，再跑第 4 節的完整性指令。
 - 在既有 GitHub repo 開分支，整理進本資料夾頂層內容，保留原 `.git`。舊 frontend、datasets、V2 不必全刪；保留就移到明確的 legacy 資料夾或獨立分支並註明不屬目前接受的版本。不要混用舊 README 與本版結果，不要用鏡像刪除清空既有 repo。
 - 提交前完成第 4 節；保留版本邊界（V3 凍結來源與證據原樣、V4 candidate 與 V5 分開），都還不是正式 release。
 
@@ -276,13 +278,13 @@ python3 tools/verify_repository.py
 python3 tools/offline_check.py --native
 git status --short
 git diff --stat
-git add README.md SECURITY.md NOTICE.md LICENSE CMakeLists.txt requirements.txt .gitignore .gitattributes .github hardware firmware software validation evidence docs tools release data training results dashboard
+git add README.md AGENTS.md CLAUDE.md SECURITY.md NOTICE.md LICENSE CMakeLists.txt requirements.txt .gitignore .gitattributes .gitleaksignore .github analysis hardware firmware software validation evidence docs tools release data training results dashboard energy_probe demo v8b_rev5
 git diff --cached --stat
 git commit -m "Consolidate II1 N4096 V3 research snapshot and evidence"
 git push -u origin update/ii1-v3-snapshot
 ```
 
-- 分支名與 commit 訊息是 V3 打包時的範例，內容已含 V4、V5，請調整；`git add` 逐一列出頂層項目，不會加入 `build/`、`local/`。
+- 分支名與 commit 訊息是 V3 打包時的範例，請依內容調整；`git add` 逐一列出頂層項目，不會加入 `build/`、`local/`、`.claude/`。`v8b_rev5/` 凍結，正常情況下不會有改動（[AGENTS.md](../AGENTS.md) 第 5 節）。
 - 分支已存在就切到既有工作分支，不要盲目重建；`git push` 對外寫入，只由操作員在檢查差異與 remote 後執行。
 - 合併 PR 前至少一人確認：程式來源、credentials 已排除、效能限制與部分完成的 gates 都寫清楚。
 
@@ -300,4 +302,4 @@ git push -u origin update/ii1-v3-snapshot
 
 - 只做主機 CPU：**不跑** `run_v5_checks.py`（sanitizers、mTLS 演練）、`offline_check.py --native`、HLS／Vivado，不碰板子；CI 通過不代表 HLS、P&R、板上、安全、網路隱私或 release 被接受。
 - 清單或收據過期時，CI 在 `offline_check.py`（內含 `verify_repository.py`）失敗：push 前先完成第 4 節。
-- 撰寫時（2026-10-14）此 workflow 尚未在 GitHub 上執行過。
+- 此 workflow 已在每個 PR 與 `main` 的 push 上執行。它**不跑** `demo/` 的測試（例如 `demo/tests/test_hygiene.py`）與 `v8b_rev5/tools/verify_repo.py`，這兩項要自己跑（[AGENTS.md](../AGENTS.md) 第 6 節）。

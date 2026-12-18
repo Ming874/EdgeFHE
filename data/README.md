@@ -11,7 +11,7 @@
 ## 重新產生
 
 ```bash
-cd C:/GitHub/Grad
+# 在 repository 根目錄執行
 python -I tools/prepare_datasets.py --out data/cdc_diabetes
 ```
 

@@ -29,6 +29,7 @@
   h1 { font-size: 72pt; line-height: 1.12; font-weight: 700; }
   .tagline { margin-top: 5mm; font-size: 48pt; font-style: italic; color: var(--ink-2); }
   .authors { margin-top: 6mm; font-family: var(--cjk); font-size: 32pt; font-weight: 700; letter-spacing: 0.1em; word-spacing: 0.5em; }
+  .authors .grp { font-family: var(--serif); letter-spacing: 0.02em; word-spacing: 0; margin-right: 1.6em; }
 
   /* ------------------------------------------------------------- two columns */
   .cols { flex: 1; margin-top: 14mm; display: grid; grid-template-columns: 1fr 1fr; gap: 0 22mm; min-height: 0; }
@@ -39,6 +40,7 @@
   .lead { margin-top: 2mm; font-size: 30pt; font-style: italic; color: var(--ink-2); }
   figure { margin-top: 5mm; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12mm; margin-top: 2mm; }
+  .pair.panels { margin-top: 6mm; }
   figcaption, .tcap { margin-top: 3mm; font-size: 24pt; line-height: 1.32; color: var(--ink-2); }
   figcaption b, .tcap b { color: var(--ink); }
   .tcap { margin: 6mm 0 2.5mm; }
@@ -71,7 +73,7 @@
   <div class="top">
     <h1>EdgeFHE: FPGA-Accelerated Homomorphic Encryption<br>for Privacy-Preserving Health Inference at the Edge</h1>
     <p class="tagline">The cloud computes on data it cannot read.</p>
-    <p class="authors">陳泰銘　許皓翔　余冠霆　吳冠興</p>
+    <p class="authors"><span class="grp">Group&nbsp;5</span>陳泰銘　許皓翔　余冠霆　吳冠興</p>
   </div>
 
   <div class="cols">
@@ -94,7 +96,7 @@
           <text x="178.5" y="51" font-size="8.4" font-style="italic" fill="#333" text-anchor="middle">encodes, decrypts</text>
           <g transform="translate(151.5,64.2)"><circle cx="2.6" cy="0" r="2.4" fill="none" stroke="#111" stroke-width="1"/><path d="M5 0 H12 M9.6 0 V2.6 M11.6 0 V2" stroke="#111" stroke-width="1" fill="none"/></g><text x="167.5" y="67.2" font-size="8" font-weight="700" fill="#111">secret key</text>
           <rect x="270.0" y="20" width="78" height="56" fill="#111"/>
-          <text x="309.0" y="42" font-size="11.4" font-weight="700" fill="#fff" text-anchor="middle">FPGA engine</text>
+          <text x="309.0" y="42" font-size="11.4" font-weight="700" fill="#fff" text-anchor="middle">FPGA</text>
           <text x="309.0" y="56" font-size="8.4" font-style="italic" fill="#dcdcdc" text-anchor="middle">encrypts (CKKS)</text>
           <!-- steps inside the device -->
           <line x1="89" y1="37" x2="133.3" y2="37" stroke="#111" stroke-width="1.1"/><path d="M137.5 37 L131.6 33.9 L131.6 40.1 Z" fill="#111"/><circle cx="95" cy="28.5" r="4.9" fill="#111"/><text x="95" y="30.95" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">1</text><text x="102" y="31.3" font-size="7.8" fill="#111">answers</text>
@@ -102,8 +104,8 @@
           <line x1="268.0" y1="61" x2="223.7" y2="61" stroke="#111" stroke-width="1.1"/><path d="M219.5 61 L225.4 57.9 L225.4 64.2 Z" fill="#111"/><circle cx="225.5" cy="70.5" r="4.9" fill="#111"/><text x="225.5" y="72.95" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">3</text><text x="232.5" y="73.3" font-size="7.8" fill="#111">ciphertext</text>
           <line x1="137.5" y1="61" x2="93.2" y2="61" stroke="#111" stroke-width="1.1"/><path d="M89 61 L94.9 57.9 L94.9 64.2 Z" fill="#111"/><circle cx="95" cy="70.5" r="4.9" fill="#111"/><text x="95" y="72.95" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">7</text><text x="102" y="73.3" font-size="7.8" fill="#111">risk level</text>
           <!-- network -->
-          <line x1="167.5" y1="77" x2="167.5" y2="183.2" stroke="#111" stroke-width="2.2"/><path d="M167.5 192 L162.0 182.1 L173.0 182.1 Z" fill="#111"/>
-          <line x1="189.5" y1="192" x2="189.5" y2="85.8" stroke="#111" stroke-width="2.2"/><path d="M189.5 77 L184.0 86.9 L195.0 86.9 Z" fill="#111"/>
+          
+          
           <circle cx="156.5" cy="116" r="4.9" fill="#111"/><text x="156.5" y="118.45" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">4</text><text x="161.5" y="131" font-size="8.8" font-weight="700" fill="#111" text-anchor="end">ciphertext</text>
           <text x="161.5" y="142" font-size="8.8" fill="#111" text-anchor="end">393 KB</text>
           <circle cx="200.5" cy="116" r="4.9" fill="#111"/><text x="200.5" y="118.45" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">6</text><text x="195.5" y="131" font-size="8.8" font-weight="700" fill="#111">encrypted result</text>
@@ -120,19 +122,21 @@
           <text x="178.5" y="226.5" font-size="8" font-style="italic" fill="#dcdcdc" text-anchor="middle">risk model on ciphertext &#183; 0.86 ms</text>
           <circle cx="94.5" cy="213" r="4.9" fill="#111"/><text x="94.5" y="215.45" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">5</text>
           <text x="178.5" y="253" font-size="9.6" font-weight="700" fill="#111" text-anchor="middle">No secret key: the cloud cannot decrypt.</text>
+          <!-- network arrows last, above the cloud panel -->
+          <line x1="167.5" y1="77" x2="167.5" y2="183.2" stroke="#111" stroke-width="2.2"/><path d="M167.5 192 L162.0 182.1 L173.0 182.1 Z" fill="#111"/><line x1="189.5" y1="192" x2="189.5" y2="85.8" stroke="#111" stroke-width="2.2"/><path d="M189.5 77 L184.0 86.9 L195.0 86.9 Z" fill="#111"/>
         </svg>
         <figcaption><b>Figure 1.</b> System architecture; follow steps 1&ndash;7. The answers are readable only inside the device, the secret key stays in the ARM CPU, and only ciphertext crosses the network.</figcaption>
       </figure>
     </section>
 
     <section>
-      <h2><span class="sec">2</span>The FPGA engine</h2>
+      <h2><span class="sec">2</span>The FPGA accelerator</h2>
       <p class="lead">A hardware pipeline for the heavy math.</p>
       <figure>
         <svg viewBox="0 0 357 128" role="img" aria-label="FPGA pipeline">
           <rect x="0.5" y="0.5" width="356" height="110" fill="#fff" stroke="#111" stroke-width="0.9"/>
           <rect x="0" y="0" width="357" height="14" fill="#111"/>
-          <text x="7" y="10.2" font-size="8.4" font-weight="700" fill="#fff" letter-spacing="0.6">FPGA ENGINE &#183; 200 MHz</text>
+          <text x="7" y="10.2" font-size="8.4" font-weight="700" fill="#fff" letter-spacing="0.6">FPGA ACCELERATOR &#183; 200 MHz</text>
           <text x="350" y="10.2" font-size="8" font-style="italic" fill="#dcdcdc" text-anchor="end">all blocks run at the same time</text>
           <g font-size="8.2" font-weight="700" fill="#111" text-anchor="middle"><text x="35" y="26">Input</text><text x="125.0" y="26">Transform</text><text x="175.0" y="26">&#215; public key</text><text x="225.0" y="26">Inverse</text><text x="275.0" y="26">+ noise</text><text x="330.5" y="26">Output</text></g>
           <rect x="6" y="32" width="58" height="30" fill="#fff" stroke="#111" stroke-width="0.8"/><text x="35" y="44.5" font-size="8.6" font-weight="700" fill="#111" text-anchor="middle">Read</text><text x="35" y="55.5" font-size="7.4" font-style="italic" fill="#333" text-anchor="middle">answers, seed</text>
@@ -185,7 +189,7 @@
         </svg>
         <figcaption><b>Figure 2.</b> Inside the FPGA. The input blocks read the answers and draw a random key and noise; three lanes, one per modulus, transform, multiply by the public key, transform back and add the noise and the encoded answers; the output block writes the ciphertext.</figcaption>
       </figure>
-      <p class="tcap"><b>Table 2.</b> The engine on the KV260 (AMD Zynq UltraScale+).</p>
+      <p class="tcap"><b>Table 1.</b> The FPGA accelerator on the KV260 (AMD Zynq UltraScale+).</p>
       <table class="bt kv"><tbody>
         <tr><td>Clock</td><td>200 MHz</td></tr>
         <tr><td>FPGA compute time per encrypted block</td><td>0.13 ms</td></tr>
@@ -200,24 +204,40 @@
       <h2><span class="sec">3</span>Live demo</h2>
       <p class="lead">One form, three views.</p>
       <figure>
-        <svg viewBox="0 0 357 138" role="img" aria-label="What the device, the network and the cloud see">
-          <rect x="0.5" y="0.5" width="356" height="41" fill="#fff" stroke="#111" stroke-width="0.9"/>
-          <text x="9" y="13" font-size="8.4" font-weight="700" fill="#111" letter-spacing="0.5">THE DEVICE SEES</text>
-          <text x="9" y="32" font-size="12" fill="#111">Good health &#183; high BP &#183; BMI 31.2</text>
-          <text x="347" y="22" font-size="13" font-weight="700" fill="#111" text-anchor="end">Level 3</text>
-          <text x="347" y="35" font-size="8.6" font-style="italic" fill="#333" text-anchor="end">of 4, moderate&#8211;high</text>
-          <rect x="0" y="48" width="357" height="42" fill="#111"/>
-          <text x="9" y="61" font-size="8.4" font-weight="700" fill="#bdbdbd" letter-spacing="0.5">THE NETWORK SEES</text>
-          <text x="9" y="81" font-size="12" fill="#fff" class="m">9f 3a 0c e1 47 b2 d8 5c &#8230;</text>
-          <text x="347" y="81" font-size="12" font-weight="700" fill="#fff" text-anchor="end">only ciphertext</text>
-          <rect x="0" y="96" width="357" height="42" fill="#efefef"/>
-          <text x="9" y="109" font-size="8.4" font-weight="700" fill="#111" letter-spacing="0.5">THE CLOUD SEES</text>
-          <text x="9" y="129" font-size="12" fill="#111">computes without reading</text>
-          <text x="347" y="129" font-size="12" font-weight="700" fill="#111" text-anchor="end">cannot decrypt</text>
+        <svg viewBox="0 0 357 135" role="img" aria-label="What the device, the network and the cloud see">
+          <!-- one demo form (answers from the owner screen) as seen at each point; columns: where | what is there | can read the answers -->
+          <g font-size="7.8" font-weight="700" fill="#5c5c5c" letter-spacing="0.5">
+            <text x="9" y="8">WHERE</text><text x="82" y="8">WHAT IS THERE</text><text x="348" y="8" text-anchor="end">CAN READ THE ANSWERS?</text>
+          </g>
+          <!-- device -->
+          <rect x="0.5" y="12.5" width="356" height="50" fill="#fff" stroke="#111" stroke-width="0.9"/>
+          <text x="9" y="34" font-size="12" font-weight="700" fill="#111">Device</text>
+          <text x="9" y="46" font-size="8.2" font-style="italic" fill="#333">owner screen</text>
+          <text x="82" y="28" font-size="10" fill="#111">General health good &#183; high blood pressure</text>
+          <text x="82" y="40.5" font-size="10" fill="#111">BMI 31.2 &#183; age 60&#8211;64</text>
+          <text x="82" y="55" font-size="10" font-weight="700" fill="#111">Result: risk level 3 of 4 (moderate&#8211;high)</text>
+          <path d="M313.5 37 L317.5 41.5 L325 32" fill="none" stroke="#111" stroke-width="2"/>
+          <text x="348" y="41.5" font-size="12" font-weight="700" fill="#111" text-anchor="end">Yes</text>
+          <!-- network -->
+          <rect x="0" y="66" width="357" height="33" fill="#111"/>
+          <text x="9" y="80" font-size="12" font-weight="700" fill="#fff">Network</text>
+          <text x="9" y="92" font-size="8.2" font-style="italic" fill="#bdbdbd">TLS 1.3</text>
+          <text x="82" y="80" font-size="11" fill="#fff" class="m">9f 3a 0c e1 47 b2 d8 5c &#8230;</text>
+          <text x="82" y="92.5" font-size="8.2" font-style="italic" fill="#bdbdbd">encrypted answers 393 KB &#183; encrypted result 99 KB</text>
+          <path d="M321 78 L328 85 M328 78 L321 85" fill="none" stroke="#fff" stroke-width="2"/>
+          <text x="348" y="85.5" font-size="12" font-weight="700" fill="#fff" text-anchor="end">No</text>
+          <!-- cloud -->
+          <rect x="0" y="102" width="357" height="33" fill="#efefef"/>
+          <text x="9" y="116" font-size="12" font-weight="700" fill="#111">Cloud</text>
+          <text x="9" y="128" font-size="8.2" font-style="italic" fill="#333">server</text>
+          <text x="82" y="116" font-size="10" fill="#111">Computes the risk score on ciphertext</text>
+          <text x="82" y="128.5" font-size="8.2" font-style="italic" fill="#333">holds no secret key, so it cannot decrypt</text>
+          <path d="M321 114 L328 121 M328 114 L321 121" fill="none" stroke="#111" stroke-width="2"/>
+          <text x="348" y="121.5" font-size="12" font-weight="700" fill="#111" text-anchor="end">No</text>
         </svg>
-        <figcaption><b>Figure 3.</b> A diabetes risk model reads 4 survey answers and gives one of 4 risk levels.</figcaption>
+        <figcaption><b>Figure 3.</b> One form from the live demo, seen at each point. A diabetes risk model reads 4 survey answers and gives one of 4 risk levels.</figcaption>
       </figure>
-      <p class="tcap"><b>Table 3.</b> Time for one form, recorded on the real system.</p>
+      <p class="tcap"><b>Table 2.</b> Time for one form, recorded on the real system.</p>
       <table class="bt"><tbody>
         <tr><td>Secure connection (TLS 1.3 handshake)</td><td class="n">87.0 ms</td></tr>
         <tr><td>Upload of 4 encrypted answers, 393 KB</td><td class="n">92.8 ms</td></tr>
@@ -233,7 +253,7 @@
   <div class="col">
 
     <section>
-      <p class="tcap first"><b>Table 1.</b> Key results, measured on the real system.</p>
+      <p class="tcap first"><b>Table 3.</b> Key results, measured on the real system.</p>
       <table class="bt kv"><tbody>
         <tr><td>Records encrypted per joule, FPGA vs. software on 4 CPU cores</td><td>9.4&ndash;9.5&times;</td></tr>
         <tr><td>Records encrypted per second by the FPGA</td><td>1.8 M</td></tr>
@@ -307,76 +327,69 @@
     <section>
       <h2><span class="sec">6</span>Inside the board, measured</h2>
       <figure>
-        <svg viewBox="0 0 357 53" role="img" aria-label="Phases of one FPGA call">
-          <!-- 1 us = 357/2191.5 units; phases of one call that encrypts 8 blocks -->
-          <g font-size="10" fill="#111">
-            <text x="0" y="10.5">copy in, check <tspan class="m" font-weight="600">0.29</tspan> ms</text>
-            <text x="357" y="10.5" text-anchor="end">check, copy out, wipe <tspan class="m" font-weight="600">0.82</tspan> ms</text>
-          </g>
-          <path d="M0.4 17 V14 H47.6 V17 M223.3 17 V14 H356.6 V17" fill="none" stroke="#111" stroke-width="0.6"/>
-          <g>
-            <rect x="0" y="19" width="13.28" height="21" fill="#b5b5b5"/>
-            <rect x="13.28" y="19" width="24.19" height="21" fill="#8c8c8c"/>
-            <rect x="37.47" y="19" width="10.47" height="21" fill="#b5b5b5"/>
-            <rect x="47.94" y="19" width="175.02" height="21" fill="#111"/>
-            <rect x="222.96" y="19" width="10.28" height="21" fill="#b5b5b5"/>
-            <rect x="233.24" y="19" width="48.95" height="21" fill="#8c8c8c"/>
-            <rect x="282.19" y="19" width="30.19" height="21" fill="#b5b5b5"/>
-            <rect x="312.38" y="19" width="44.62" height="21" fill="#8c8c8c"/>
-          </g>
-          <g stroke="#fff" stroke-width="0.8"><path d="M13.28 19 V40 M37.47 19 V40 M47.94 19 V40 M222.96 19 V40 M233.24 19 V40 M282.19 19 V40 M312.38 19 V40"/></g>
-          <text x="135.45" y="33.2" font-size="10.6" font-weight="700" fill="#fff" text-anchor="middle">FPGA computes <tspan class="m">1.07</tspan> ms (49%)</text>
-          <g font-size="8.2" fill="#5c5c5c" class="m">
-            <text x="0" y="51">0</text><text x="81.45" y="51" text-anchor="middle">0.5</text><text x="162.9" y="51" text-anchor="middle">1.0</text>
-            <text x="244.35" y="51" text-anchor="middle">1.5</text><text x="325.8" y="51" text-anchor="middle">2.0</text><text x="357" y="51" text-anchor="end">ms</text>
-          </g>
-          <path d="M0.3 40 V43 M81.45 40 V43 M162.9 40 V43 M244.35 40 V43 M325.8 40 V43" stroke="#5c5c5c" stroke-width="0.5"/>
+        <svg viewBox="0 0 357 89" role="img" aria-label="Timeline of one FPGA call">
+          <!-- x = 48 + 138.182 * ms; phases of one call that encrypts 8 blocks (total 2.1915 ms) -->
+          <text x="0" y="9" font-size="9.6" fill="#111"><tspan font-weight="700">(a)</tspan> One call that encrypts 8 blocks</text>
+          <g font-size="9.2" font-weight="700" fill="#111"><text x="0" y="35.7">ARM CPU</text><text x="0" y="55.7">FPGA</text></g>
+          <rect x="48" y="25" width="304" height="15" fill="#f0f0f0"/><rect x="48" y="45" width="304" height="15" fill="#f0f0f0"/>
+          <rect x="48" y="25" width="40.67" height="15" fill="#a6a6a6"/>
+          <rect x="237.13" y="25" width="113.7" height="15" fill="#a6a6a6"/>
+          <rect x="88.67" y="45" width="148.46" height="15" fill="#111"/>
+          <g font-size="8.6" fill="#111"><text x="48" y="21">copy in, check</text><text x="237.13" y="21">check, copy out, wipe</text></g>
+          <g font-size="8.2" font-weight="600" fill="#111" text-anchor="middle" class="m"><text x="68.33" y="35.5">0.29 ms</text><text x="293.98" y="35.5">0.82 ms</text></g>
+          <text x="162.9" y="55.8" font-size="9.4" font-weight="700" fill="#fff" text-anchor="middle">computes <tspan class="m">1.07</tspan> ms (49%)</text>
+          <g font-size="8.2" font-style="italic" fill="#7a7a7a" text-anchor="middle"><text x="162.9" y="35.5">waits</text><text x="68.33" y="55.5">idle</text><text x="293.98" y="55.5">idle</text></g>
+          <path d="M48 64 H352" stroke="#111" stroke-width="0.7"/>
+          <path d="M48 64 V67.5 M117.09 64 V67.5 M186.18 64 V67.5 M255.27 64 V67.5 M324.36 64 V67.5" stroke="#111" stroke-width="0.7"/>
+          <g font-size="8.4" fill="#333" text-anchor="middle" class="m"><text x="48" y="76">0</text><text x="117.09" y="76">0.5</text><text x="186.18" y="76">1.0</text><text x="255.27" y="76">1.5</text><text x="324.36" y="76">2.0</text></g>
+          <text x="200" y="87" font-size="9" font-style="italic" fill="#5c5c5c" text-anchor="middle">time within the call (ms)</text>
         </svg>
-        <figcaption><b>Figure 6.</b> One call that encrypts 8 blocks, 2.19 ms. The FPGA computes for half of it; the CPU copies, checks and wipes the buffers for the rest.</figcaption>
+        <div class="pair panels">
+          <svg viewBox="0 0 170 112" role="img" aria-label="Time per block against blocks per call">
+            <!-- y = 88 - 120.00 * value -->
+            <text x="0" y="9" font-size="9.6" fill="#111"><tspan font-weight="700">(b)</tspan> Time per block</text>
+            <text x="0" y="21" font-size="8.2" fill="#5c5c5c">ms per block</text>
+            <path d="M22 76 H168 M22 64 H168 M22 52 H168 M22 40 H168 M22 28 H168" stroke="#dcdcdc" stroke-width="0.5"/>
+            <rect x="29" y="37.12" width="24" height="50.88" fill="#a6a6a6"/>
+            <rect x="63" y="44.08" width="24" height="43.92" fill="#a6a6a6"/>
+            <rect x="97" y="48.4" width="24" height="39.6" fill="#a6a6a6"/>
+            <rect x="131" y="50.56" width="24" height="37.44" fill="#111"/>
+            <g font-size="8.4" font-weight="600" fill="#111" text-anchor="middle" class="m" stroke="#fff" stroke-width="2.6" paint-order="stroke"><text x="41" y="34.12">0.424</text><text x="75" y="41.08">0.366</text><text x="109" y="45.4">0.330</text><text x="143" y="47.56">0.312</text></g>
+            <path d="M22 24 V88 H168" fill="none" stroke="#111" stroke-width="0.7"/>
+            <path d="M19 88 H22 M19 76 H22 M19 64 H22 M19 52 H22 M19 40 H22 M19 28 H22" stroke="#111" stroke-width="0.7"/>
+            <g font-size="7.8" fill="#333" text-anchor="end" class="m"><text x="17.5" y="90.8">0</text><text x="17.5" y="78.8">0.1</text><text x="17.5" y="66.8">0.2</text><text x="17.5" y="54.8">0.3</text><text x="17.5" y="42.8">0.4</text><text x="17.5" y="30.8">0.5</text></g>
+            <text x="41" y="97" font-size="8.8" fill="#111" text-anchor="middle">1</text>
+            <text x="75" y="97" font-size="8.8" fill="#111" text-anchor="middle">2</text>
+            <text x="109" y="97" font-size="8.8" fill="#111" text-anchor="middle">4</text>
+            <text x="143" y="97" font-size="8.8" fill="#111" text-anchor="middle">8</text>
+            <text x="95" y="108" font-size="8.6" font-style="italic" fill="#5c5c5c" text-anchor="middle">blocks per call</text>
+          </svg>
+          <svg viewBox="0 0 170 112" role="img" aria-label="Throughput of each stage">
+            <!-- y = 88 - 15.00 * value -->
+            <text x="0" y="9" font-size="9.6" fill="#111"><tspan font-weight="700">(c)</tspan> Throughput of each stage</text>
+            <text x="0" y="21" font-size="8.2" fill="#5c5c5c">million records per second</text>
+            <path d="M22 73 H168 M22 58 H168 M22 43 H168 M22 28 H168" stroke="#dcdcdc" stroke-width="0.5"/>
+            <rect x="29" y="30.85" width="24" height="57.15" fill="#c8c8c8"/>
+            <rect x="63" y="60.7" width="24" height="27.3" fill="#c8c8c8"/>
+            <rect x="97" y="69.85" width="24" height="18.15" fill="#6e6e6e"/>
+            <rect x="131" y="70.15" width="24" height="17.85" fill="#111"/>
+            <g font-size="8.4" font-weight="600" fill="#111" text-anchor="middle" class="m" stroke="#fff" stroke-width="2.6" paint-order="stroke"><text x="41" y="27.85">3.81</text><text x="75" y="57.7">1.82</text><text x="109" y="66.85">1.21</text><text x="143" y="67.15">1.19</text></g>
+            <text x="109" y="57.35" font-size="7.8" font-style="italic" fill="#333" text-anchor="middle" stroke="#fff" stroke-width="2.6" paint-order="stroke">slowest</text>
+            <path d="M22 24 V88 H168" fill="none" stroke="#111" stroke-width="0.7"/>
+            <path d="M19 88 H22 M19 73 H22 M19 58 H22 M19 43 H22 M19 28 H22" stroke="#111" stroke-width="0.7"/>
+            <g font-size="7.8" fill="#333" text-anchor="end" class="m"><text x="17.5" y="90.8">0</text><text x="17.5" y="75.8">1</text><text x="17.5" y="60.8">2</text><text x="17.5" y="45.8">3</text><text x="17.5" y="30.8">4</text></g>
+            <text x="41" y="97" font-size="7.8" fill="#111" text-anchor="middle">FPGA</text>
+            <text x="41" y="105.6" font-size="7.8" fill="#111" text-anchor="middle">alone</text>
+            <text x="75" y="97" font-size="7.8" fill="#111" text-anchor="middle">FPGA +</text>
+            <text x="75" y="105.6" font-size="7.8" fill="#111" text-anchor="middle">driver</text>
+            <text x="109" y="97" font-size="7.8" fill="#111" text-anchor="middle">encoding</text>
+            <text x="109" y="105.6" font-size="7.8" fill="#111" text-anchor="middle">3 cores</text>
+            <text x="143" y="97" font-size="7.8" font-weight="700" fill="#111" text-anchor="middle">whole</text>
+            <text x="143" y="105.6" font-size="7.8" font-weight="700" fill="#111" text-anchor="middle">system</text>
+          </svg>
+        </div>
+        <figcaption><b>Figure 6.</b> Measured on the board. (a) In one call that encrypts 8 blocks (2.19 ms), the FPGA computes for 49% of the time; before and after, the ARM CPU copies, checks and wipes the buffers. (b) Each call costs 0.136 ms plus 0.295 ms per block, so larger calls are cheaper per block. (c) The FPGA and 3 ARM cores work in parallel, so the system runs at the speed of its slowest stage, encoding on the ARM.</figcaption>
       </figure>
-      <div class="pair">
-        <figure>
-          <svg viewBox="0 0 170 110" role="img" aria-label="Time per block against blocks per call">
-            <text x="0" y="8" font-size="8.6" fill="#5c5c5c">ms per block</text>
-            <!-- baseline y = 82; 1 ms = 133.3 units -->
-            <g fill="#111">
-              <rect x="22" y="25.5" width="26" height="56.5" fill="#8c8c8c"/>
-              <rect x="60" y="33.2" width="26" height="48.8" fill="#8c8c8c"/>
-              <rect x="98" y="38.0" width="26" height="44.0" fill="#8c8c8c"/>
-              <rect x="136" y="40.4" width="26" height="41.6"/>
-            </g>
-            <g font-size="8.8" font-weight="600" fill="#111" text-anchor="middle" class="m">
-              <text x="35" y="22.5">0.424</text><text x="73" y="30.2">0.366</text><text x="111" y="35.0">0.330</text><text x="149" y="37.4">0.312</text>
-            </g>
-            <path d="M16 18 V82 H168" fill="none" stroke="#111" stroke-width="0.7"/>
-            <path d="M13 82.00 H16 M13 68.67 H16 M13 55.33 H16 M13 42.00 H16 M13 28.67 H16" stroke="#111" stroke-width="0.7"/>
-            <g font-size="8" fill="#333" text-anchor="end" class="m"><text x="11.5" y="84.90">0</text><text x="11.5" y="71.57">0.1</text><text x="11.5" y="58.23">0.2</text><text x="11.5" y="44.90">0.3</text><text x="11.5" y="31.57">0.4</text></g>
-            <g font-size="9" fill="#111" text-anchor="middle"><text x="35" y="92">1</text><text x="73" y="92">2</text><text x="111" y="92">4</text><text x="149" y="92">8</text></g>
-            <text x="92" y="106" font-size="8.6" font-style="italic" fill="#5c5c5c" text-anchor="middle">blocks per call</text>
-          </svg>
-          <figcaption><b>Figure 7.</b> Batching: each call costs 0.136 ms plus 0.295 ms per block, so larger calls are cheaper per block.</figcaption>
-        </figure>
-        <figure>
-          <svg viewBox="0 0 170 110" role="img" aria-label="Throughput of each stage">
-            <!-- x = 2 + 30.5 * million records per second -->
-            <g font-size="8.8" fill="#111">
-              <text x="4.5" y="8">FPGA engine alone</text>
-              <rect x="2" y="10.5" width="116.2" height="8" fill="#b5b5b5"/><text x="122.2" y="17.5" class="m" font-weight="600">3.81</text>
-              <text x="4.5" y="29">FPGA with driver, 1 core</text>
-              <rect x="2" y="31.5" width="55.5" height="8" fill="#8c8c8c"/><text x="61.5" y="38.5" class="m" font-weight="600">1.82</text>
-              <text x="4.5" y="50">Encoding, 3 ARM cores</text>
-              <rect x="2" y="52.5" width="36.9" height="8" fill="#111"/><text x="42.9" y="59.5" class="m" font-weight="600">1.21</text>
-              <text x="4.5" y="71" font-weight="700">Whole system</text>
-              <rect x="2" y="73.5" width="36.3" height="8" fill="#111"/><text x="42.3" y="80.5" class="m" font-weight="700">1.19</text>
-            </g>
-            <path d="M2 0 V86 H158.5" fill="none" stroke="#111" stroke-width="0.7"/>
-            <path d="M2.0 86 V89.5 M32.5 86 V89.5 M63.0 86 V89.5 M93.5 86 V89.5 M124.0 86 V89.5 M154.5 86 V89.5" stroke="#111" stroke-width="0.7"/>
-            <g font-size="8" fill="#333" text-anchor="middle" class="m"><text x="2.0" y="97">0</text><text x="32.5" y="97">1</text><text x="63.0" y="97">2</text><text x="93.5" y="97">3</text><text x="124.0" y="97">4</text><text x="154.5" y="97">5</text></g>
-            <text x="78.2" y="106" font-size="8.6" font-style="italic" fill="#5c5c5c" text-anchor="middle">million records per second</text>
-          </svg>
-          <figcaption><b>Figure 8.</b> The FPGA and 3 ARM cores work in parallel; the system runs at its slowest stage, encoding on the ARM.</figcaption>
-        </figure>
-      </div>
     </section>
 
     <section>

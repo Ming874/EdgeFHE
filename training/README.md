@@ -1,5 +1,7 @@
 # 模型訓練與 CKKS 驗證
 
+> **部分舊版（V4 驗證流程，2026-10）**：下面的 CKKS 驗證步驟用的是 V4 程式，只供重現與比較；但 `outputs/` 仍是現行展示模型（model_id）的來源，見「下游」一節。現行系統見 [v8b_rev5/README.md](../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](../docs/STATUS.md)。
+
 用 CDC 糖尿病資料（`../data/cdc_diabetes`）訓練 4 個特徵的邏輯斯迴歸，再把測試集送進 V4 的 CKKS 程式（`software/native_ckks`），確認加密推論和明文推論的判斷一致。
 
 ## 目前結果
@@ -20,7 +22,7 @@
 - **CKKS 驗證**：Linux 或 WSL，加上 g++。只用 Python 標準函式庫，直接呼叫 `software/native_ckks` 的 V4 C++ CKKS 程式。
 
 ```bash
-cd C:/GitHub/Grad
+# 在 repository 根目錄執行
 python -m venv training/.venv
 training/.venv/Scripts/python -m pip install -r training/requirements.txt   # Linux: training/.venv/bin/python
 ```
@@ -32,7 +34,7 @@ training/.venv/Scripts/python -m pip install -r training/requirements.txt   # Li
 training/.venv/Scripts/python training/train.py
 
 # 2. CKKS 驗證（WSL；第一次會自動編譯 training/build/libedgefhe_native.so）
-wsl -- bash -c "cd /mnt/c/GitHub/Grad && python3 -I training/ckks_check.py"
+wsl -- bash -c "python3 -I training/ckks_check.py"   # 在 repository 根目錄執行；wsl 沿用目前的資料夾
 ```
 
 `ckks_check.py` 的流程：金鑰只產生一次；每 2048 筆為一批，依序做編碼、作業系統亂數取樣、加密；雲端步驟只拿到密文和公開模型；最後解密、解碼，並與明文 logit 逐筆比對。過程不開啟 FPGA 裝置，也不連網路，所以時間是這台電腦的 CPU 時間，不是 KV260 的數據。
@@ -45,6 +47,10 @@ wsl -- bash -c "cd /mnt/c/GitHub/Grad && python3 -I training/ckks_check.py"
 | `edge_preprocess.json` | KV260 | 特徵順序、訓練集平均與標準差、截斷範圍 |
 | `training_report.json` | 監控頁面 | 特徵挑選過程、各項指標、ROC 曲線、系統限制檢查 |
 | `ckks_check.json` | 監控頁面 | 誤差、判斷一致性、各階段時間、每批結果 |
+
+## 下游：期末展示的模型
+
+`model.json`、`edge_preprocess.json`、`training_report.json` 也是期末展示模型的來源。[demo/model/convert_cdc_to_v8b.py](../demo/model/convert_cdc_to_v8b.py) 讀這三個檔，確認它們的 model_id 都是 `cdc-diabetes-lr4-v1`，再轉成 V8b 的模型檔；轉出位元組的 SHA-256 就是展示時線路上的 model_id。因此改動或重新訓練 `outputs/` 會產生新的 model_id，`demo/model/`（含 `EXPECTED.json`）與疊加樹都必須重做（[AGENTS.md](../AGENTS.md) 第 5 節）。改 `outputs/` 之前，先跑 `python -B demo/model/test_model.py`。
 
 ## 規則
 

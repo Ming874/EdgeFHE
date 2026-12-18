@@ -1,5 +1,7 @@
 # V5：模組化後端、量測平台與兩組對照 / Backends, measurement harness and the A/B comparison
 
+> **舊版（V3–V5，2026-10）**：本文件描述 V8b 之前的設計，只供重現與比較；現行系統見 [v8b_rev5/README.md](../../v8b_rev5/README.md)，現況與可引用數字見 [docs/STATUS.md](../../docs/STATUS.md)。
+
 **狀態：主機檢查通過（x86_64 WSL：最佳化版、ASan/UBSan、TSan、C ABI 與 V4 比對、127.0.0.1 雙向 TLS 演練）；2026-10-14 第一次上 KV260：板上 GCC 11 編譯、24 項單元測試通過，實板 CPU ↔ FPGA 一致性 `V5_PARITY_PASS device=linux-dma`，階段 2 完整 A/B 量測 `V5_STAGE2_COMPLETE`（六種設定逐位元相同）；同日以 `--encode-workers 4` 再測通過（板上 25 項單元測試），並拆開每次 FPGA 呼叫的時間。** 收據見 [local_acceptance.json](../../release/native_v5/local_acceptance.json)；研究設計與實板結果見 [兩組對照](../../docs/COMPARISON.md)，上板步驟見 [上板指南](../../docs/BOARD_GUIDE.md)。
 
 V5 不改任何數學：原封不動重用已驗收的 V4 [core.cpp](../native_ckks/core.cpp)（編碼、取樣、RNS、CRT、NTT、界線檢查），只重新安排「多項式乘法由誰算、怎麼排程、怎麼量」。每個乘積、每把金鑰、每份密文都與 V4 `Engine` 逐位元相同，由測試保證。
@@ -78,7 +80,7 @@ build/v5/v5_e2e --data data/cdc_diabetes/splits/test.csv --model training/output
 ## 4. 建置與檢查 / Build and checks
 
 ```bash
-# 整個 repo（CI 也跑這個）：V4＋V5 共 9 個 CTest
+# 整個 repo（CI 也跑這個）：V3＋V4＋V5 共 9 個 CTest（V3 3 個、V4 2 個、V5 4 個）
 cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
 cmake --build build/native --parallel 4
 ctest --test-dir build/native --output-on-failure
