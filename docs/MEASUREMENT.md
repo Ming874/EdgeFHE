@@ -4,7 +4,7 @@
 
 工具的操作說明留在原處：
 - 探針的設計、接線、韌體與解析度：[energy_probe/README.md](../energy_probe/README.md)，完整說明見實作手冊。
-- V8b 與 OpenFHE 的比較流程（含 `--blocks` 區塊交錯協定、排除條件、跨場次分析）：[energy_probe/kv260/README.md](../energy_probe/kv260/README.md)。
+- V8b 與 OpenFHE 的比較流程（含 `--blocks` 區塊交錯協定、排除條件、跨場次分析）：[energy_probe/kv260/README.md](../energy_probe/kv260/README.md)。等待與待機時窗以本文件第 1 節為準（工具目前只等 10 秒，RESEARCH_PLAN P1 要改）。
 - 切分量測：[energy_probe/kv260/partition/README.md](../energy_probe/kv260/partition/README.md)。
 
 ## 1. 什麼算一次重複
@@ -81,29 +81,29 @@
 
 ## 8. 板子與展示隔離
 
-實驗與展示共用同一塊 KV260。下列規則避免實驗弄壞展示的離線檢查、板上狀態或證據，也避免板子狀態出錯而量出無效的數字。RESEARCH_PLAN 只指向本節。
+實驗與展示共用同一塊 KV260。下列規則避免實驗弄壞展示的離線檢查、板上狀態或證據，也避免板子狀態出錯而量出無效的數字。RESEARCH_PLAN 只指向本節。場次包裝程式（RESEARCH_PLAN P1 ③）寫好後，本節的操作細節移到它的 README，本節只留原則。
 
 **場次、狀態與紀錄**
-- 一個實驗場次就是一次開機，結束時 `sudo poweroff`；展示一律依 `demo/BRINGUP.md` 從斷電開始（它在展示前跑 A4 的板上標記）。同一次開機不同時做建置與量測（記憶體與 CPU 雜訊），開始前確認剩餘磁碟空間。
+- 一個實驗場次就是一次開機，結束時 `sudo poweroff`；展示一律依 `demo/BRINGUP.md` 從斷電開始（它在展示前冷開機並跑 `demo/README.md` 7.8–7.9 的板上標記）。同一次開機不同時做建置與量測（記憶體與 CPU 雜訊），開始前確認剩餘磁碟空間。
 - 所有實驗場次接有線網路、1 Gb/s，對端固定（同一台交換器與連接埠），記錄 `ethtool --show-eee` 與 `carrier_changes`。實驗用的 NetworkManager 設定檔另建、`autoconnect no`，不改 `edgefhe-demo`。
-- 量測前登出桌面工作階段並關閉 kiosk（板子 2026-12-01 起開機自動登入桌面），但不改 `/etc/gdm3/custom.conf` 或預設 target；記錄螢幕與 USB 周邊。
-- **每次狀態轉換後斷言目標狀態，不符就停止**（語意比照 `software/kv260/semantic_load_gate.py`；exit 0 或 `operating` 單獨都不算證明，見 `docs/BOARD_GUIDE.md`）：預設＝`xmutil listapps` 中 `k26-starter-kits` 在 slot 0、`/dev/edgefhe_v8b_dma` 不存在；PL 清空＝所有 app 的 active slot 為 −1、節點不存在；V8b＝`edgefhe-v8b-r5` 在 slot 0、節點存在；並記錄 `/sys/class/fpga_manager/fpga0/state`。軟體配置在預設狀態執行；`enc_compare_v8b_ofhe.py --blocks` 目前讓 OpenFHE 在 PL 清空狀態執行，用於 E2、E4 之前必須先改。
-- 環境紀錄：每個時窗的板子狀態斷言結果、online 核心數、governor、hwmon 的風扇 PWM 與溫度（時窗開始與結束各讀一次）；每個量測行程實際載入的 OpenFHE 函式庫（執行中讀 `/proc/<pid>/maps`，路徑必須在該配置的 prefix 下）。
-- 場次結束、關機前核對基準雜湊：`/lib/firmware/xilinx/edgefhe-v8b-r5/*` 對 `v8b_rev5/evidence/rev5/reentry_ce91708d_ACCEPTANCE.json` 的 `firmware_sha256`；`~/.local/openfhe-v1.5.1/lib` 的函式庫與 `~/edgefhe-demo/pki/*` 對 P1 記錄在 STATUS 6.1 的值。不符就停止，並在下次展示前處理。電腦端再跑 `python -B v8b_rev5/tools/verify_repo.py`，須印出 `REPO_VERIFY_PASS 281 []`。
+- 任何 PL 行程啟動前，只結束圖形工作階段並關閉 kiosk（板子 2026-12-01 起開機自動登入桌面），不結束整個帳號的工作階段（序列主控台會一起被關掉），也不改 `/etc/gdm3/custom.conf` 或預設 target；記錄螢幕與 USB 周邊。實驗網路不連網際網路，並確認 unattended-upgrades 沒有在場次中更新 kernel（記錄 `uname -r`）。
+- **每次狀態轉換後斷言目標狀態，不符就停止。** 判準比照 `docs/BOARD_GUIDE.md` 的 loaded／empty gate（exit 0 或 `operating` 單獨都不算證明）；`software/kv260/semantic_load_gate.py` 是 V3 版且鎖定不改，新的 gate 寫在 `energy_probe/kv260/`。共同條件：`sudo -n dmesg` 沒有 V8b 隔離訊息（以正向標記確認 sudo 成功）。預設＝`k26-starter-kits` 是唯一 active 的 app（slot 0）；`/dev/edgefhe_v8b_dma` 不存在；`/sys/firmware/devicetree/base/__symbols__/edgefhe_v8b_*` 不存在；`/proc/interrupts` 沒有 `xilinx-dma-controller`；`/sys/bus/platform/devices/a0000000.dma` 不存在。PL 清空＝所有 app 的 active slot 為 −1，其餘同預設。V8b＝`edgefhe-v8b-r5` 是唯一 active 的 app（slot 0、`XRT_FLAT`）、載入輸出有 loaded 標記且無 error、fpga state 為 `operating`、節點存在；每個 V8b 時窗另記 PL 時脈（比照閘道的 199.8–200 MHz 檢查）。軟體配置在預設狀態執行；`enc_compare_v8b_ofhe.py --blocks` 目前讓 OpenFHE 在 PL 清空狀態執行，用於 E2、E4 之前必須先改。
+- 環境紀錄：每個時窗的板子狀態斷言結果、online 核心數、governor、hwmon 的風扇 PWM 與溫度（時窗開始與結束各讀一次）；每個量測行程實際載入的 OpenFHE 函式庫（執行中以 sudo 讀 `/proc/<pid>/maps`；路徑必須以「該配置的 prefix 加 `/`」開頭，不用字串前綴比對）。
+- 場次結束、關機前核對基準：`/lib/firmware/xilinx/edgefhe-v8b-r5/*` 與板上套件 `~/edgefhe-v8b-r5` 的驅動模組，對 `v8b_rev5/evidence/rev5/reentry_ce91708d_ACCEPTANCE.json` 的 `firmware_sha256` 與 `module.sha256`；`~/.local/openfhe-v1.5.1/lib` 的函式庫、`~/edgefhe-demo/pki/` 的憑證（私鑰不記雜湊，改核對它的公鑰與憑證一致）與 `uname -r`，對 P1 記錄在 STATUS 6.1 的值。不符就停止，並在下次展示前處理。電腦端再跑 `python -B v8b_rev5/tools/verify_repo.py`，須印出 `REPO_VERIFY_PASS 281 []`。
 
 **不改展示的依賴與檔案**
 - `~/.local/openfhe-v1.5.1` 是展示 client 的執行期依賴（`ef_app_owner` 以 RPATH 載入，閘道以 root 執行）。不得在原 build 目錄重建、不得對這個 prefix 執行 `cmake --install`。NATIVEOPT 等其他建置用全新的 `git clone`（不複製既有的 `build/`）與另一個 build 目錄，install 前核對 CMakeCache 的 `CMAKE_INSTALL_PREFIX` 是另一個 prefix（例如 `~/.local/openfhe-v1.5.1-nativeopt`）。量測程式也另建，連結時加 `--disable-new-dtags`；兩種 OpenFHE 不放在同一個執行檔。
-- 實驗的程式、設定、憑證、金鑰與輸出都放在獨立的根目錄，不碰 `~/edgefhe-demo`、`/opt`、`/etc`、`/run`、`/var/log` 下的 `edgefhe-demo`。不用 `edgefhe_gateway.py` 的 `throughput` 或 `gates` 做量測：它們會寫入展示的公開日誌並使用展示 PKI。
+- 實驗的程式、設定、憑證、金鑰與輸出都放在獨立的根目錄，不碰 `~/edgefhe-demo`，以及 `/opt`、`/etc`、`/var/log` 下的 `edgefhe-demo`；在 `/run` 只持有下面那把鎖。不用 `edgefhe_gateway.py` 的 `throughput` 或 `gates` 做量測：它們會寫入展示的公開日誌並使用展示 PKI。
 
 **不與閘道搶 PL，也不讓驅動進入隔離**
-- 任何行程的 LOAD 都會取消閘道的金鑰租約。量測由一支場次包裝程式在 `try:` 之前守門，下列任何一項成立就拒絕啟動：`systemctl is-active edgefhe-demo` 為 active、activating 或 deactivating；`pgrep -f 'efnet_client|edgefhe_gateway'` 有結果（不加 sudo，避免比對到 sudo 自己）；`sudo fuser /dev/edgefhe_v8b_dma` 列出 PID（節點不存在不算）。守門通過後，包裝程式以 `sudo systemd-run --unit=edgefhe-exp-lock flock -n /run/edgefhe-demo.pl.lock sleep infinity` 持鎖到場次結束，並以第二次 `flock -n` 失敗確認確實持有；取不到鎖就拒絕啟動；量測工具本身不再取鎖。守門失敗時不得進入會卸載 V8b 的 `finally`。發現閘道正在執行時不停服務（停止逾時會 SIGKILL 而造成隔離），改為關機重開。
+- 任何行程的 LOAD 都會取消閘道的金鑰租約。量測由一支場次包裝程式在 `try:` 之前守門，下列任何一項成立就拒絕啟動：`systemctl is-active edgefhe-demo` 為 active、activating 或 deactivating；`pgrep -f 'efnet_client|edgefhe_gateway'` 有結果（不加 sudo，避免比對到 sudo 自己；包裝程式與量測工具的命令列不得含這兩個字樣）；`sudo -n fuser /dev/edgefhe_v8b_dma` 列出 PID（節點不存在不算）。守門通過後，包裝程式以 `sudo systemd-run --collect --unit=edgefhe-exp-lock flock -n /run/edgefhe-demo.pl.lock sleep infinity` 持鎖到場次結束，並以 `systemctl is-active edgefhe-exp-lock` 確認確實持有；取不到鎖就拒絕啟動；量測工具本身不再取鎖。守門失敗時不得進入會卸載 V8b 的 `finally`。發現閘道正在執行時不自行停止服務或閘道，改為受監督的關機重開，讓下一個場次從全新開機開始。
 - 使用 PL 的程式只能協作式停止，不得用訊號、Ctrl+C 或 `timeout` 中斷：傳輸中收到訊號，驅動會隔離裝置，之後每次開啟都失敗，而展示的預檢看不出來。程式一律忽略 SIGPIPE（或以 `MSG_NOSIGNAL` 寫入）。
-- 卸載 V8b 拆成三步：先 `rmmod`（或 unbind）驅動，再以 `sudo -n dmesg` 查隔離訊息（sudo 失敗就停止），沒有隔離才 `xmutil unloadapp`。板上的 `99_unload.sh` 把這些綁在一起，不用。出現隔離時立即停止，不再卸載，改為受監督的重新開機。
-- 下列工具目前在結束時無條件卸載 V8b 並載回 `k26-starter-kits`：`energy_probe/kv260/enc_compare.py`、`energy_probe/kv260/enc_compare_v8b_ofhe.py`、`energy_probe/kv260/partition/partition_measure.py`、`energy_probe/kv260/stage_demo.py`（上台用）。守門、狀態斷言與上述卸載順序加上之前，不在展示期間使用。
+- 卸載 V8b 的程序以板上 `~/edgefhe-v8b-r5/scripts/99_unload.sh` 的實際步驟為準：載入是 program → AFI → DMA provider → proxy 四段（`v8b_rev5/README.md`），`xmutil unloadapp` 只處理第一段。P1 先以唯讀方式讀出該腳本並抄進 repo，改成可在隔離時停下的順序：卸載驅動模組 → 確認 `lsmod` 已無該模組（失敗就停止；不用 unbind）→ `sudo -n dmesg` 以正向標記確認沒有隔離 → 依反序移除 proxy、DMA provider、AFI 三個 overlay → `xmutil unloadapp` → 斷言目標狀態。每次卸載前先更新 sudo 認證（`sudo date` 等指令會使它失效）。出現隔離時立即停止，不再卸載，改為受監督的重新開機。
+- 下列工具目前在結束時無條件卸載 V8b 並載回 `k26-starter-kits`：`energy_probe/kv260/enc_compare.py`、`energy_probe/kv260/enc_compare_v8b_ofhe.py`、`energy_probe/kv260/partition/partition_measure.py`、`energy_probe/kv260/stage_demo.py`（上台用）。守門、狀態斷言與上述卸載程序加上之前，閘道運作期間不用。
 
 **建置與檔案**
 - 不在凍結樹內建置。`v8b_rev5/tools/verify_repo.py` 逐檔核對 `v8b_rev5/` 下的所有檔案，沒有略過清單；樹內任何建置產物或 `__pycache__` 都會讓 A1 失敗。新程式放在 `energy_probe/kv260/`，只以唯讀方式引用 `v8b_rev5/` 的原始碼，在樹外建置；Python 一律用 `python -B`。硬體建置腳本的預設輸出路徑也在凍結樹內，重建位元流前先把 `v8b_rev5/hardware` 整份複製到樹外，以新的 xmutil app 名稱發布，不覆寫 `edgefhe-v8b-r5`。
-- 新的程式或資料提交前，先清除證據檔與日誌中的 IP、主機名稱與家目錄路徑（衛生檢查只掃 `demo/`），再跑 `tools/update_manifest.py` 與 `tools/verify_repository.py`。
+- 新的程式或資料提交前，先清除證據檔與日誌中的 IP、主機名稱與家目錄路徑（衛生檢查只掃 `demo/`），再依 AGENTS 第 6 節的順序檢查。
 
 **端到端工具**（RESEARCH_PLAN P3）
 - 所有配置的線上格式一律每係數 4 B（每密文 98,304 B）；OpenFHE 原生序列化較大，重新打包的時間計入軟體的核心時間。
@@ -115,8 +115,8 @@
 
 **SD 卡備份**
 - 先清除板上 shell 歷史中的明文認證資訊並更換密碼（STATUS 7.1），再備份。映像含板端的 TLS 私鑰與閘道設定，也可能含 git 憑證、Wi-Fi 密碼與 SSH 金鑰；加密後存放在 repository 與雲端硬碟以外，並在 STATUS 註記「板端金鑰有離板副本」（對外說法見 STATUS 3.2）。輪換板端 TLS 金鑰會改變展示 PKI 的釘選，只在重做展示 PKI 時一起做。
-- 在 Linux 上讀卡：先 `blockdev --setro` 把來源裝置設為唯讀，再以 `dd` 從卡讀到映像檔，讀完核對雜湊。不在 Windows 上接卡（它會對 ext4 分割區提示格式化）。
+- 在 Linux 上讀卡：插卡前關閉自動掛載，先 `blockdev --setro` 把來源裝置設為唯讀，再以 `dd` 讀卡並直接以管線送進加密（不在主機上留下明文映像），讀完核對雜湊。不在 Windows 上接卡（它會對 ext4 分割區提示格式化）。
 
 **E0 與風扇**
-- lattice-estimator 事先固定 commit 與容器映像的 digest；腳本以唯讀方式掛載，輸出寫到另一個資料夾，提交後再更新 manifest。
+- lattice-estimator 事先固定 commit 與容器映像的 digest；腳本以唯讀方式掛載，輸出寫到另一個資料夾，提交前依 AGENTS 第 6 節更新 manifest。
 - 不在通電時拔風扇。風扇只在自動與最大之間切換（hwmon，板上要有 pwm-fan）；寫入後在時窗結束時回讀，確認沒有被 thermal 的 cooling device 改掉。沒有可控的 PWM 時，記為未解析。

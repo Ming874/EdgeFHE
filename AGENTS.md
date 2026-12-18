@@ -69,7 +69,7 @@ python -B v8b_rev5/tools/verify_repo.py # → REPO_VERIFY_PASS 281 []
 
 - `local/`、`build/`、`.claude/`、`.pytest_cache/`。前四項已在 `.gitignore`，`tools/inventory.py` 也會略過。
 - 第三方論文全文、渲染出來的暫存 PDF 或截圖、私鑰、token、封包擷取檔、TLS 金鑰紀錄。
-- 文字檔只用 LF 換行，單檔不超過 2 MiB（`demo/tests/test_hygiene.py` 會檢查）。
+- 文字檔只用 LF 換行，單檔不超過 2 MiB（`demo/tests/test_hygiene.py` 只檢查 `demo/`，其他資料夾要自己注意）。
 
 ## 8. 簡報與對外文字
 
